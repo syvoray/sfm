@@ -1,0 +1,4 @@
+PRINTER TEST PAGE
+ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789
+The quick brown fox jumps over the lazy dog.
+Nozzle check: ||||||||||||||||||||||||||||||

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: jina
+name: Jina AI
+tier: 2
+kind: cloud
+base_url: https://api.jina.ai/v1
+auth: bearer
+roles: { embed: openai, rerank: rerank-http }
+discovery: none

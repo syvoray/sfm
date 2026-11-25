@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 The Syvoray File Master Authors -->
+<component type="desktop-application">
+  <id>com.syvoray.sfm</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer id="com.syvoray">
+    <name>Syvoray File Master Authors</name>
+  </developer>
+  <name>SFM</name>
+  <summary>Self-hosted file manager that understands your files</summary>
+  <summary xml:lang="pt-BR">Gerenciador de arquivos auto-hospedado que entende seus arquivos</summary>
+  <description>
+    <p>
+      SFM keeps your files on a server you run yourself and reads them for you: it sorts them,
+      finds them by what they say, and answers questions about them, with every model running
+      where you choose.
+    </p>
+  </description>
+  <launchable type="desktop-id">com.syvoray.sfm.desktop</launchable>
+  <url type="homepage">https://github.com/syvoray/sfm</url>
+  <content_rating type="oars-1.1"/>
+</component>

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: anthropic
+name: Anthropic
+tier: 1
+kind: cloud
+base_url: https://api.anthropic.com
+auth: bearer
+headers: { anthropic-version: "2026-10-21" }
+notes: A key that is not scoped to one workspace also needs the anthropic-workspace-id header; add it as an extra header of the connection.
+roles: { chat: anthropic, vision: anthropic, rerank: rerank-llm }
+discovery: anthropic
+settings:
+  health: { path: "/v1/models?limit=1" }
+  chat:
+    path: /v1/messages
+    temperature: false
+    structured_output: json_schema
+    schema_strip: [minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, minLength, maxLength, minItems, maxItems, not]
+    reasoning:
+      "off": { output_config: { effort: low } }
+      low: { output_config: { effort: low } }
+      medium: { output_config: { effort: medium } }
+      high: { output_config: { effort: high } }

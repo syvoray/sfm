@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# Network mode "tls-provided": HTTPS with a certificate the operator supplies. Certificate
+# automation and OCSP stapling are off, so the proxy makes no outbound calls.
+{
+	admin off
+	persist_config off
+	auto_https disable_certs
+	ocsp_stapling off
+	servers {
+		protocols h1 h2
+		trusted_proxies static {$SFM_PROXY_TRUSTED_PROXIES:127.0.0.1/32}
+		trusted_proxies_strict
+	}
+}
+
+import common.caddy
+import sfm_health
+
+{$SFM_DOMAIN} {
+	tls /certs/cert.pem /certs/key.pem
+	header Strict-Transport-Security "max-age=31536000"
+	header >Location ^http:// https://
+	import sfm_upstream
+}

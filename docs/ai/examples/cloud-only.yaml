@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+# Cloud only: one OpenRouter key serves the five roles. Requests are routed only to providers that do not
+# keep your data. Searches stay in your network unless query_understanding is turned on.
+version: 1
+connections:
+  - name: OpenRouter
+    preset: openrouter
+    api_key: ${OPENROUTER_API_KEY}
+    confirm_external: true
+    # A budget in US dollars needs the model's price: OpenRouter's listing gives it for chat models,
+    # so the other roles count their own units (audio seconds, tokens, documents per UTC day).
+    budgets:
+      chat: { mode: cost, limit: 5 }
+      vision: { mode: cost, limit: 2 }
+      asr: { mode: units, limit: 3600 }
+      embed: { mode: units, limit: 5000000 }
+      rerank: { mode: units, limit: 20000 }
+    models:
+      - { name: qwen/qwen3.8-27b, roles: [chat, vision] }
+      - { name: qwen/qwen3-embedding-8b, roles: [embed] }
+      - { name: cohere/rerank-v3.5, roles: [rerank] }
+      - { name: openai/whisper-large-v3, roles: [asr] }
+roles:
+  chat: { connection: OpenRouter, model: qwen/qwen3.8-27b }
+  vision: { connection: OpenRouter, model: qwen/qwen3.8-27b }
+  embed: { connection: OpenRouter, model: qwen/qwen3-embedding-8b }
+  rerank: { connection: OpenRouter, model: cohere/rerank-v3.5 }
+  asr: { connection: OpenRouter, model: openai/whisper-large-v3 }
+settings:
+  query_understanding: "off"

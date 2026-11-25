@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# Snippets shared by the three network modes, imported by the *.Caddyfile next to this file.
+
+# Liveness of the proxy itself, reachable only from inside its own container (health check).
+(sfm_health) {
+	http://127.0.0.1:2020 {
+		bind 127.0.0.1
+		respond "ok" 200
+	}
+}
+
+# Everything goes to the SFM server: no caching, no compression and no body size limit. The
+# server enforces its own limits, and uploads (tus) and event streams (SSE) pass unbuffered.
+(sfm_upstream) {
+	header {
+		-Server
+		-Via
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+	reverse_proxy server:8080 {
+		# SFM trusts this proxy's address, so send the client IP resolved by Caddy.
+		header_up X-Forwarded-For {client_ip}
+		transport http {
+			dial_timeout 5s
+		}
+	}
+}

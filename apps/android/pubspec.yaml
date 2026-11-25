@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+name: sfm_android
+description: The SFM app for Android. Only the platform services and native configuration live here.
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sfm_app:
+    path: ../shared/sfm_app
+  sfm_core:
+    path: ../shared/sfm_core
+  sfm_platform:
+    path: ../shared/sfm_platform
+  sfm_ui:
+    path: ../shared/sfm_ui
+  file_picker: 13.4.1
+  material_ui: 1.11.1
+
+dev_dependencies:
+  flutter_driver:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: 6.0.0
+  flutter_riverpod: 3.5.0
+  go_router: 18.1.4
+  path: 1.9.1
+  path_provider: 2.1.6
+  pdfrx: 3.1.0
+  sfm_api:
+    path: ../shared/sfm_api
+
+flutter:
+  uses-material-design: true

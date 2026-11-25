@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+# Single machine (a Mac, for example): Ollama for chat, vision, embeddings and rerank through chat,
+# and the whisper.cpp server of the local AI kit for transcription on port 8003.
+# AI_HOST is that machine as SFM reaches it: host.docker.internal when SFM runs in Docker on it,
+# localhost when sfm runs on it directly.
+version: 1
+connections:
+  - name: Ollama
+    preset: ollama
+    base_url: http://${AI_HOST}:11434/v1
+    models:
+      - { name: "qwen3.5:9b", roles: [chat, vision, rerank] }
+      - { name: "qwen3-embedding:8b", roles: [embed] }
+  - name: Whisper
+    preset: whispercpp
+    base_url: http://${AI_HOST}:8003
+    models: [{ name: ggml-large-v3-turbo, roles: [asr] }]
+roles:
+  chat: { connection: Ollama, model: "qwen3.5:9b" }
+  vision: { connection: Ollama, model: "qwen3.5:9b" }
+  rerank: { connection: Ollama, model: "qwen3.5:9b" }
+  embed: { connection: Ollama, model: "qwen3-embedding:8b" }
+  asr: { connection: Whisper, model: ggml-large-v3-turbo }

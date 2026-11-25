@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+# AI configuration of the development stack: every role on the fake provider (sfm fakeai).
+version: 1
+connections:
+  - name: fakeai
+    preset: openai-compatible
+    base_url: http://fakeai:9099/v1
+    models:
+      - { name: fake-chat, roles: [chat] }
+      - { name: fake-vision, roles: [vision] }
+      - { name: fake-asr, roles: [asr] }
+      - { name: fake-embed, roles: [embed] }
+      - { name: fake-rerank, roles: [rerank], adapters: { rerank: rerank-http } }
+roles:
+  chat: { connection: fakeai, model: fake-chat }
+  vision: { connection: fakeai, model: fake-vision }
+  asr: { connection: fakeai, model: fake-asr }
+  embed: { connection: fakeai, model: fake-embed }
+  rerank: { connection: fakeai, model: fake-rerank }

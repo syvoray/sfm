@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+- { family: qwen3-asr-1.7b, match: [qwen3-asr-1.7b], roles: [asr] }
+- family: whisper
+  match: [whisper-1, whisper-large-v3]
+  roles: [asr]
+  profile:
+    asr: { max_clip_seconds: 30 }
+- { family: gpt-4o-transcribe, match: [gpt-4o-transcribe, gpt-4o-mini-transcribe, gpt-transcribe], roles: [asr] }
+- { family: voxtral-transcribe, match: [voxtral-mini-transcribe, voxtral-small-transcribe], roles: [asr] }

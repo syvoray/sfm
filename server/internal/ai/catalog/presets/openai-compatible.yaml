@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: openai-compatible
+name: OpenAI-compatible
+tier: 0
+kind: local
+base_url: ""
+auth: bearer
+notes: Any service that speaks the OpenAI protocol, including your own gateway and local Whisper servers for transcription.
+roles: { chat: openai, vision: openai, embed: openai, asr: openai, rerank: rerank-llm }
+discovery: openai
+settings:
+  health: { path: /models, lists: true }

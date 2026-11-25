@@ -1,0 +1,198 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+name: apps
+on:
+  push:
+    branches: [main]
+    paths: ["apps/**", "api/**", "Makefile", ".github/workflows/apps.yml"]
+  pull_request:
+    paths: ["apps/**", "api/**", "Makefile", ".github/workflows/apps.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: apps/.fvmrc
+          cache: true
+      - run: make apps-bootstrap
+      - run: make apps-check-generated
+      - run: make apps-analyze
+      - run: make apps-test
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-failures
+          path: apps/shared/*/test/failures/
+          if-no-files-found: ignore
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: apps/.fvmrc
+          cache: true
+      - run: make apps-bootstrap
+      - run: make apps-build-android
+  android-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: apps/.fvmrc
+          cache: true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: make apps-bootstrap
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: make apps-integration-android ANDROID_DEVICE=emulator-5554
+
+  platform-tests:
+    name: platform services and packaging scripts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: apps/.fvmrc
+          cache: true
+      - run: make apps-bootstrap
+      - run: make apps-platform-test
+      - run: make apps-tool-test
+      - run: make apps-license-check
+
+  android-smoke:
+    name: android emulator smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: bash apps/android/android/tool/test-share-store.sh
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: apps/.fvmrc
+          cache: true
+      - run: make apps-bootstrap
+      - name: Build the profile APK
+        run: cd apps/android && flutter build apk --profile
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash apps/tool/android-share-smoke.sh apps/android/build/app/outputs/flutter-apk/app-profile.apk && bash apps/tool/launch-smoke.sh android
+
+  ios:
+    name: ios build, native tests and simulator smoke
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      BYPASS_PERMISSION_IOSADDTOPHOTOLIBRARY: "1"
+      BYPASS_PERMISSION_IOSCHANGEPHOTOLIBRARY: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: apps/.fvmrc
+          cache: true
+      - run: make apps-bootstrap
+      - run: gem install --user-install --no-document xcodeproj -v 1.28.1
+      - run: make apps-native-test
+      - run: make apps-build-ios
+      - run: bash apps/tool/launch-smoke.sh ios
+
+  macos:
+    name: macos build, packaging and smoke
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: apps/.fvmrc
+          cache: true
+      - run: make apps-bootstrap
+      - run: make apps-build-macos
+      - run: make apps-tool-test
+      - run: bash apps/tool/launch-smoke.sh macos
+
+  windows:
+    name: windows build, native tests and smoke
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: apps/.fvmrc
+          cache: true
+      - run: cd apps && flutter pub get
+      - run: cd apps/windows && flutter test
+      - run: bash apps/tool/native-tests.sh
+      - run: cd apps/windows && flutter build windows --release
+      - run: bash apps/tool/launch-smoke.sh windows
+
+  linux:
+    name: linux build, packaging and smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libstdc++-12-dev libsecret-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            desktop-file-utils appstream xvfb dbus
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: apps/.fvmrc
+          cache: true
+      - run: make apps-bootstrap
+      - run: make apps-native-test
+      - run: make apps-build-linux
+      - run: desktop-file-validate apps/linux/linux/packaging/com.syvoray.sfm.desktop
+      - run: appstreamcli validate --no-net apps/linux/linux/packaging/com.syvoray.sfm.metainfo.xml
+      - run: make apps-tool-test
+      - run: bash apps/tool/launch-smoke.sh linux

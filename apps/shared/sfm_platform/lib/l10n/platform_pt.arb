@@ -1,0 +1,10 @@
+{
+  "@@locale": "pt",
+  "notificationChannelName": "SFM",
+  "notificationChannelDescription": "Transferências concluídas ou com erro e outros avisos do SFM.",
+  "notificationOpen": "Abrir",
+  "transferUploading": "Enviando {name}",
+  "transferDownloading": "Baixando {name}",
+  "transferFinished": "{name} concluído",
+  "transferFailed": "{name} falhou"
+}

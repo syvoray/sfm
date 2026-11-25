@@ -1,0 +1,35 @@
+.env
+.env.*
+!.env.example
+/server/bin/
+*.test
+coverage.out
+.DS_Store
+.idea/
+.vscode/
+infra/models/hosts/*.env
+!infra/models/hosts/example.env
+infra/models/hosts/*.inventory
+# Collections placed here for "sfm admin import" (mounted at /import by the compose stack).
+/infra/compose/import/*
+!/infra/compose/import/.gitkeep
+
+# Flutter workspace (apps/)
+.dart_tool/
+apps/.tools/
+apps/**/build/
+apps/**/.flutter-plugins-dependencies
+apps/**/*.iml
+# Flutter tooling run in apps/ takes the workspace root for an app whose platform hosts are
+# android/, ios/, macos/ and linux/, and writes its generated files there, machine paths included.
+/apps/android/local.properties
+/apps/android/app/
+/apps/ios/Flutter/
+/apps/ios/Runner/
+/apps/macos/Flutter/
+/apps/linux/flutter/
+# Images written by a failing golden test
+apps/**/test/**/failures/
+infra/compose/prod/config/*
+!infra/compose/prod/config/README.md
+infra/compose/prod/import/

@@ -1,0 +1,17 @@
+[
+  {"file": "extrato-conta-corrente-2024-03.txt", "category": "finance", "any_tags": ["extrato", "banco"], "language": "pt-BR"},
+  {"file": "scan001.txt", "category": "finance", "any_tags": ["recibo", "aluguel"], "note": "Recibo do aluguel de março do apartamento de Santos.", "language": "pt-BR"},
+  {"file": "invoice-hosting-2024-03.txt", "category": "finance", "any_tags": ["fatura", "hospedagem", "nuvem"], "language": "pt-BR"},
+  {"file": "contrato-locacao-apartamento.md", "category": "legal", "any_tags": ["contrato", "aluguel", "locação"], "language": "pt-BR"},
+  {"file": "agendamento-passaporte.txt", "category": "identity", "any_tags": ["passaporte"], "language": "pt-BR"},
+  {"file": "ata-reuniao-sprint-12.md", "category": "work", "any_tags": ["reunião", "ata", "sprint"], "language": "pt-BR"},
+  {"file": "ementa-calculo-1.txt", "category": "education", "any_tags": ["cálculo", "ementa", "universidade"], "language": "pt-BR"},
+  {"file": "hemograma-completo.txt", "category": "health", "any_tags": ["exame", "hemograma"], "language": "pt-BR"},
+  {"file": "manual-lava-loucas.txt", "category": "home", "any_tags": ["manual", "lava-louças"], "language": "pt-BR"},
+  {"file": "itinerario-lisboa.txt", "category": "travel", "any_tags": ["viagem", "lisboa"], "language": "pt-BR"},
+  {"file": "carta-para-a-vovo.txt", "category": "personal", "any_tags": ["carta", "família"], "language": "pt-BR"},
+  {"file": "resenha-a-ultima-mare.txt", "category": "media", "any_tags": ["filme", "resenha"], "language": "pt-BR"},
+  {"file": "README-backup.md", "category": "tech", "any_tags": ["backup", "script"], "language": "pt-BR"},
+  {"file": "receita-pao-de-queijo.txt", "category": "reference", "any_tags": ["receita", "pão de queijo"], "language": "pt-BR"},
+  {"file": "teste-impressora.txt", "category": "other", "language": "pt-BR"}
+]

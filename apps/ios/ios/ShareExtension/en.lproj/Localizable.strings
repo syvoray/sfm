@@ -1,0 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The Syvoray File Master Authors */
+"share.saving" = "Saving to SFM…";
+"share.failed" = "SFM could not keep these items. Open SFM and share them again.";

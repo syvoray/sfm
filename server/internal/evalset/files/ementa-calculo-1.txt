@@ -1,0 +1,4 @@
+Universidade Exemplo - Departamento de Matemática
+Disciplina: Cálculo I (MAT101) - 1º semestre de 2024
+Ementa: limites, continuidade, derivadas e aplicações, integrais definidas.
+Avaliação: duas provas (35% cada) e listas de exercícios (30%).

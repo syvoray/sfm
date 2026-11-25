@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+tags:
+  reference:
+    description: Reference images with real fonts, written by make apps-reference-images and never compared.

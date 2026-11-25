@@ -1,0 +1,177 @@
+{
+  "chat": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-1763800000-a1",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "gpt-5-mini",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "{\"name\":\"Ana\",\"age\":30}",
+            "refusal": null
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      },
+      "system_fingerprint": "fp_1"
+    }
+  },
+  "reasoning_mixed": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-1763800000-a2",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "gpt-5-mini",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "<think>The user wants a person.</think>\n\n{\"name\":\"Ana\",\"age\":30}"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      }
+    }
+  },
+  "invalid_json": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-1763800000-a3",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "gpt-5-mini",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "Sure! Here is the person: name Ana, age 30."
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      }
+    }
+  },
+  "truncated": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-1763800000-a4",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "gpt-5-mini",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "length",
+          "message": {
+            "role": "assistant",
+            "content": "{\"name\":\"Ana\",\"ag"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      }
+    }
+  },
+  "rate_limited": {
+    "status": 429,
+    "header": {
+      "Content-Type": "application/json",
+      "Retry-After": "2"
+    },
+    "body": {
+      "error": {
+        "message": "Rate limit reached for requests",
+        "type": "requests",
+        "code": "rate_limit_exceeded"
+      }
+    }
+  },
+  "chat_stream": {
+    "status": 200,
+    "header": {
+      "Content-Type": "text/event-stream"
+    },
+    "lines": [
+      "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"gpt-5-mini\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"<think>The user wants a person.</think>\\n\\n\"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"gpt-5-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"{\\\"name\\\":\"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"gpt-5-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\\"Ana\\\",\"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"gpt-5-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\\"age\\\":30}\"},\"finish_reason\":\"stop\"}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"gpt-5-mini\",\"choices\":[],\"usage\":{\"prompt_tokens\":52,\"completion_tokens\":11,\"total_tokens\":63}}",
+      "",
+      "data: [DONE]",
+      ""
+    ]
+  },
+  "refused": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-1763800000-a5",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "gpt-5-mini",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "refusal": "I can't help with that."
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      }
+    }
+  },
+  "embed": {"status": 200, "header": {"Content-Type": "application/json"}, "body": {"object": "list", "model": "qwen3-embedding-8b", "data": [{"object": "embedding", "index": 1, "embedding": [0, 1, 0]}, {"object": "embedding", "index": 0, "embedding": [0.6, 0.8, 0]}], "usage": {"prompt_tokens": 7, "total_tokens": 7}}},
+  "asr": {"status": 200, "header": {"Content-Type": "application/json"}, "body": {"text": "The weather is sunny today.", "usage": {"type": "duration", "seconds": 3}}},
+  "models": {"status": 200, "header": {"Content-Type": "application/json"}, "body": {"object": "list", "data": [{"id": "gpt-5-mini", "object": "model", "created": 1754000000, "owned_by": "system"}, {"id": "text-embedding-3-small", "object": "model", "created": 1705948997, "owned_by": "system"}]}}
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 The Syvoray File Master Authors -->
+<!-- Filled in by apps/tool/package-ios.sh; the @...@ fields come from the signing secrets. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>com.syvoray.sfm</key>
+		<string>@APP_PROFILE@</string>
+		<key>com.syvoray.sfm.ShareExtension</key>
+		<string>@SHARE_PROFILE@</string>
+	</dict>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>teamID</key>
+	<string>@TEAM_ID@</string>
+	<key>uploadSymbols</key>
+	<true/>
+</dict>
+</plist>

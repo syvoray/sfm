@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+# "<package> <SPDX id>" for hosted packages whose license the registry does not detect; say above each line where the license was read.
+# html 0.15.7 (pulled in by video_player): its LICENSE file is the MIT license text under a list of
+# authors, without the "MIT License" title (read in https://pub.dev/api/archives/html-0.15.7.tar.gz).
+html MIT
+# console 4.1.0 (pulled in by msix, a dev dependency of apps/windows): its LICENSE.md is "The MIT License (MIT)"
+# inside a Markdown code block (read in https://pub.dev/api/archives/console-4.1.0.tar.gz).
+console MIT

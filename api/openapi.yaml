@@ -1,0 +1,2868 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+openapi: 3.0.3
+info:
+  title: Syvoray File Master API
+  version: 0.1.0
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+servers:
+  - url: http://localhost:8080
+security:
+  - bearerAuth: []
+tags:
+  - name: system
+  - name: auth
+  - name: admin
+  - name: nodes
+  - name: files
+  - name: tags
+  - name: raw
+    description: Routes served outside the generated strict server (tus, SSE, content with Range).
+  - name: ai
+    description: AI layer state and administration.
+  - name: insights
+  - name: notes
+  - name: taxonomy
+  - name: search
+    description: Semantic search, suggestions by name and similar files.
+  - name: index
+    description: Administration of the search index and of reindexing.
+paths:
+  /healthz:
+    get:
+      tags: [system]
+      operationId: getHealthz
+      summary: Liveness probe. The API server answers 200 while the process is running.
+      description: >-
+        sfm worker answers it too, on SFM_METRICS_ADDR: 200 while its job queue works, 503 when
+        the queue does not reach the database (its jobs are being taken over by other workers).
+      security: []
+      responses:
+        "200":
+          description: The process is alive.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: Only from sfm worker, when its job queue is not working.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /readyz:
+    get:
+      tags: [system]
+      operationId: getReadyz
+      summary: Readiness probe. 200 only when the database is reachable.
+      security: []
+      responses:
+        "200":
+          description: Ready to serve.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/server-info:
+    get:
+      tags: [system]
+      operationId: getServerInfo
+      summary: Server identity, version and capabilities. No authentication.
+      security: []
+      responses:
+        "200":
+          description: Server information.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerInfo" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/setup:
+    get:
+      tags: [auth]
+      operationId: getSetupStatus
+      summary: Whether the server still needs its first admin (needed is true while no user exists). No authentication.
+      security: []
+      responses:
+        "200":
+          description: Setup status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SetupStatus" }
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [auth]
+      operationId: createFirstAdmin
+      summary: Create the first admin and sign in. Works only while the server has no users.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetupRequest" }
+      responses:
+        "201":
+          description: Admin created and signed in.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthSession" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Sign in with email and password. Creates a session for this device.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Signed in.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthSession" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshSession
+      summary: Exchange a refresh token for a new access token. Rotates the refresh token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshRequest" }
+      responses:
+        "200":
+          description: New tokens.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthSession" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Revoke the session of the access token in use.
+      responses:
+        "204":
+          description: Signed out.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: The signed-in user.
+      responses:
+        "200":
+          description: The user.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [auth]
+      operationId: updateMe
+      summary: Change the signed-in user's name, locale or password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateMeRequest" }
+      responses:
+        "200":
+          description: The updated user.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/me/sessions:
+    get:
+      tags: [auth]
+      operationId: listSessions
+      summary: The signed-in user's live sessions, most recently used first.
+      responses:
+        "200":
+          description: Sessions.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionPage" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/me/sessions/{id}:
+    delete:
+      tags: [auth]
+      operationId: revokeSession
+      summary: Revoke one of the signed-in user's sessions.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Revoked.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/users:
+    get:
+      tags: [admin]
+      operationId: listUsers
+      summary: All users, oldest first. Admin only.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Users.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserPage" }
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [admin]
+      operationId: createUser
+      summary: Create a user with a personal space. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateUserRequest" }
+      responses:
+        "201":
+          description: The new user.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/users/{id}:
+    patch:
+      tags: [admin]
+      operationId: updateUser
+      summary: Change a user's name, role, locale or password, or disable the account. Admin only.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateUserRequest" }
+      responses:
+        "200":
+          description: The updated user.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/queue:
+    get:
+      tags: [admin]
+      operationId: getQueueStats
+      summary: State of the background job queue. Admin only.
+      responses:
+        "200":
+          description: Queue statistics.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueueStats" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/spaces:
+    get:
+      tags: [nodes]
+      operationId: listSpaces
+      summary: The spaces the signed-in user is a member of, the personal space first.
+      responses:
+        "200":
+          description: Spaces.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpacePage" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/folders:
+    post:
+      tags: [nodes]
+      operationId: createFolder
+      summary: Create a folder.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateFolderRequest" }
+      responses:
+        "201":
+          description: The new folder.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Node" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/nodes/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [nodes]
+      operationId: getNode
+      summary: A folder or file, with its ancestors.
+      responses:
+        "200":
+          description: The node.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Node" }
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [nodes]
+      operationId: updateNode
+      summary: Rename a node, move it to another folder of the same space, or both.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateNodeRequest" }
+      responses:
+        "200":
+          description: The updated node.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Node" }
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [nodes]
+      operationId: trashNode
+      summary: Move a node, and everything inside it, to the trash.
+      responses:
+        "204":
+          description: Trashed.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/nodes/{id}/children:
+    get:
+      tags: [nodes]
+      operationId: listNodeChildren
+      summary: The live children of a folder, folders first.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: sort
+          in: query
+          schema: { $ref: "#/components/schemas/NodeSort" }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Children.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NodePage" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/nodes/{id}/copy:
+    post:
+      tags: [nodes]
+      operationId: copyNode
+      summary: Copy a file, or a folder with its live content, into a folder of the same space.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CopyNodeRequest" }
+      responses:
+        "201":
+          description: The copy.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Node" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/nodes/{id}/restore:
+    post:
+      tags: [nodes]
+      operationId: restoreNode
+      summary: Take a node out of the trash, with everything that went there with it.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: The restored node. Its name or parent may differ from before (see the description of Node).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Node" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/trash:
+    get:
+      tags: [nodes]
+      operationId: listTrash
+      summary: What the user put in the trash, most recent first. Content of a trashed folder is not listed.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Trashed nodes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NodePage" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/trash/{id}:
+    delete:
+      tags: [nodes]
+      operationId: purgeTrashedNode
+      summary: Permanently delete a trashed node and everything inside it. Cannot be undone.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files:
+    get:
+      tags: [files]
+      operationId: listFiles
+      summary: Live files across folders, with structured filters. Served from the database, with no AI involved.
+      parameters:
+        - name: space_id
+          in: query
+          description: Defaults to every space the user is a member of.
+          schema: { type: string, format: uuid }
+        - name: media_kind
+          in: query
+          schema: { $ref: "#/components/schemas/MediaKind" }
+        - name: category
+          in: query
+          description: Taxonomy key, for example finance.
+          schema: { type: string }
+        - name: tag
+          in: query
+          schema: { type: string }
+        - name: favorite
+          in: query
+          description: true lists only the user's favorites.
+          schema: { type: boolean }
+        - name: sort
+          in: query
+          schema: { $ref: "#/components/schemas/FileSort" }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Files.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FilePage" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}:
+    get:
+      tags: [files]
+      operationId: getFile
+      summary: A file with its current version, tags and a signed content URL.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: The file.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/File" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}/versions:
+    get:
+      tags: [files]
+      operationId: listFileVersions
+      summary: The stored versions of a file, newest first.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Versions.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileVersionPage" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}/versions/{version_id}/restore:
+    post:
+      tags: [files]
+      operationId: restoreFileVersion
+      summary: Make an old version current again. It is added as a new version; history is kept.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: version_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The file with its new current version.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/File" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}/tags:
+    put:
+      tags: [tags]
+      operationId: setFileTags
+      summary: Replace the tags of a file.
+      description: >-
+        Send the tags the file should end up with. A tag sent with source "ai" stays an AI tag if
+        the AI applied it; any other tag becomes a user tag, which is how an AI tag is confirmed.
+        An AI tag left out is rejected and re-analysis will not apply it again.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetFileTagsRequest" }
+      responses:
+        "200":
+          description: The file with its new tags.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/File" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}/favorite:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [tags]
+      operationId: addFavorite
+      summary: Mark a file as a favorite of the signed-in user.
+      responses:
+        "204":
+          description: Marked.
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [tags]
+      operationId: removeFavorite
+      summary: Remove a file from the signed-in user's favorites.
+      responses:
+        "204":
+          description: Removed.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/tags:
+    get:
+      tags: [tags]
+      operationId: listTags
+      summary: The tags of a space, A to Z, with how many live files carry each.
+      parameters:
+        - name: space_id
+          in: query
+          description: Defaults to the user's personal space.
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          description: Only tags starting with this text.
+          schema: { type: string }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Tags.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TagCountPage" }
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [tags]
+      operationId: createTag
+      summary: Add a tag to a space's catalogue. Returns the existing tag when the name is taken.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateTagRequest" }
+      responses:
+        "200":
+          description: The tag already existed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TagCount" }
+        "201":
+          description: The new tag.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TagCount" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}/content:
+    get:
+      tags: [raw]
+      operationId: getFileContent
+      summary: The bytes of a file version. Supports Range, If-Range, If-None-Match and HEAD.
+      description: >-
+        Authenticated by the Authorization header or by the t token of a content_url. A t token
+        only gives access to the version it was issued for.
+      security:
+        - bearerAuth: []
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: version
+          in: query
+          description: Version id. Defaults to the current version.
+          schema: { type: string, format: uuid }
+        - name: t
+          in: query
+          description: Token taken from a content_url.
+          schema: { type: string }
+        - name: download
+          in: query
+          description: true asks for Content-Disposition attachment instead of inline.
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: The whole content.
+          content:
+            "*/*":
+              schema: { type: string, format: binary }
+        "206":
+          description: The requested range.
+          content:
+            "*/*":
+              schema: { type: string, format: binary }
+        "304":
+          description: Not modified.
+        "416":
+          description: Range not satisfiable.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}/thumbnail:
+    get:
+      tags: [files, raw]
+      operationId: getFileThumbnail
+      summary: Thumbnail of a file, as JPEG.
+      description: >-
+        Accepts the bearer token or the `t` token of a signed URL; with a signed URL the thumbnail is
+        that of the version the URL was issued for, otherwise that of the current version. Served by
+        hand (tag raw) because it streams bytes and honours If-None-Match.
+      security:
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: size
+          in: query
+          description: Longest side in pixels. Pictures are never enlarged.
+          schema: { type: integer, enum: [256, 1024], default: 256 }
+        - name: t
+          in: query
+          description: Signed content token, as issued in the file's signed URLs.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The thumbnail.
+          headers:
+            ETag: { schema: { type: string } }
+            Cache-Control: { schema: { type: string } }
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "304":
+          description: Not modified (If-None-Match matched).
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/uploads:
+    post:
+      tags: [raw]
+      operationId: createUpload
+      summary: Start a resumable upload (tus 1.0.0, creation extension).
+      description: >-
+        Needs the Authorization header. The Location of the reply is a relative URL holding a
+        random secret: whoever has it can continue the upload, with no other credential, until
+        the upload finishes or expires. Upload-Metadata keys: name (required; filename is
+        accepted too), parent_id (target folder), space_id (when parent_id is absent, that
+        space's root; with neither, the root of the personal space), client_mtime (RFC 3339),
+        on_conflict (version, rename or fail; default version) and content_type (filetype is
+        accepted too). Errors raised by the tus protocol itself are plain text, not problems.
+      parameters:
+        - { name: Tus-Resumable, in: header, required: true, schema: { type: string, enum: ["1.0.0"] } }
+        - { name: Upload-Length, in: header, schema: { type: integer, format: int64 } }
+        - { name: Upload-Defer-Length, in: header, schema: { type: integer, enum: [1] } }
+        - { name: Upload-Metadata, in: header, required: true, schema: { type: string } }
+      responses:
+        "201":
+          description: Upload created.
+          headers:
+            Location: { schema: { type: string } }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/uploads/{upload_id}:
+    parameters:
+      - name: upload_id
+        in: path
+        required: true
+        schema: { type: string }
+    head:
+      tags: [raw]
+      operationId: getUploadOffset
+      summary: How many bytes of the upload the server has. No Authorization header needed.
+      security: []
+      responses:
+        "200":
+          description: >-
+            Upload-Offset and Upload-Length. Once the upload has become a file, also Sfm-File-Id
+            and Sfm-Version-Id.
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [raw]
+      operationId: appendToUpload
+      summary: Append bytes at Upload-Offset. The request that completes the upload creates the file.
+      security: []
+      requestBody:
+        content:
+          application/offset+octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "204":
+          description: >-
+            Bytes stored; Upload-Offset has the new offset. When the upload is complete the reply
+            also has Sfm-File-Id and Sfm-Version-Id.
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [raw]
+      operationId: cancelUpload
+      summary: Abandon an unfinished upload and free its storage.
+      security: []
+      responses:
+        "204":
+          description: Upload removed.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events:
+    get:
+      tags: [raw]
+      operationId: streamEvents
+      summary: Server-sent events for the signed-in user.
+      description: >-
+        Events: node.changed (space_id, node_id, op, seq), plus the ones later features add.
+        A comment line is sent every 25 seconds as a heartbeat. The stream ends when the session
+        is revoked, or when the client is too slow to keep up; reconnect and reload what is shown.
+      responses:
+        "200":
+          description: The event stream.
+          content:
+            text/event-stream:
+              schema: { type: string }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/ai/status:
+    get:
+      tags: [ai]
+      operationId: getAiStatus
+      summary: Which AI roles are configured and available, and whether each one is local or external. Any authenticated user.
+      responses:
+        "200":
+          description: The state of the five roles.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiStatus" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ai/presets:
+    get:
+      tags: [ai]
+      operationId: listAiPresets
+      summary: The provider and runtime presets the server knows. Admin only.
+      responses:
+        "200":
+          description: Every preset, tier 1 first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiPresetList" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ai/connections:
+    get:
+      tags: [ai]
+      operationId: listAiConnections
+      summary: Every AI connection. Credentials are never returned. Admin only.
+      responses:
+        "200":
+          description: The connections, oldest first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiConnectionList" }
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [ai]
+      operationId: createAiConnection
+      summary: Create a connection. An external address needs confirm_external and a budget for every role. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiConnectionCreate" }
+      responses:
+        "201":
+          description: The connection.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiConnection" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ai/connections/{connection_id}:
+    parameters:
+      - $ref: "#/components/parameters/AiConnectionId"
+    get:
+      tags: [ai]
+      operationId: getAiConnection
+      summary: One connection. Admin only.
+      responses:
+        "200":
+          description: The connection.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiConnection" }
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [ai]
+      operationId: updateAiConnection
+      summary: Change a connection. Changing base_url classifies the address again. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiConnectionUpdate" }
+      responses:
+        "200":
+          description: The connection after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiConnection" }
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [ai]
+      operationId: deleteAiConnection
+      summary: Remove a connection and its models. Refused while one of its models serves a role. Admin only.
+      responses:
+        "204":
+          description: Removed.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ai/connections/{connection_id}/discover:
+    parameters:
+      - $ref: "#/components/parameters/AiConnectionId"
+    post:
+      tags: [ai]
+      operationId: discoverAiModels
+      summary: Ask the provider which models it serves. Registers nothing. Admin only.
+      responses:
+        "200":
+          description: The models the provider lists, with what it reports about each.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiDiscoveredModelList" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ai/models:
+    get:
+      tags: [ai]
+      operationId: listAiModels
+      summary: The registered models, with profile, where each profile value came from and the latest test per role. Admin only.
+      parameters:
+        - name: connection_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The models, oldest first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiModelList" }
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [ai]
+      operationId: createAiModel
+      summary: Register a model of a connection. The name can be typed by hand. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiModelCreate" }
+      responses:
+        "201":
+          description: The model.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiModel" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ai/models/{model_id}:
+    parameters:
+      - $ref: "#/components/parameters/AiModelId"
+    patch:
+      tags: [ai]
+      operationId: updateAiModel
+      summary: Change the roles, the adapters or the manual profile of a model. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiModelUpdate" }
+      responses:
+        "200":
+          description: The model after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiModel" }
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [ai]
+      operationId: deleteAiModel
+      summary: Remove a model. Refused while it serves a role. Admin only.
+      responses:
+        "204":
+          description: Removed.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ai/models/{model_id}/probe:
+    parameters:
+      - $ref: "#/components/parameters/AiModelId"
+    post:
+      tags: [ai]
+      operationId: probeAiModel
+      summary: Run the capability test of one role against a model now and store the result. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiProbeRequest" }
+      responses:
+        "200":
+          description: The result, passed or not.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiProbe" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ai/roles:
+    get:
+      tags: [ai]
+      operationId: listAiRoles
+      summary: The five roles with their model, settings and state. Admin only.
+      responses:
+        "200":
+          description: Always five items, in the order chat, vision, asr, embed, rerank.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiRoleBindingList" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ai/roles/{role}:
+    parameters:
+      - $ref: "#/components/parameters/AiRoleParam"
+    put:
+      tags: [ai]
+      operationId: bindAiRole
+      summary: Bind a role to a model. Runs the capability test first; a failed test refuses the binding. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiRoleBindingUpdate" }
+      responses:
+        "200":
+          description: The binding.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiRoleBinding" }
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [ai]
+      operationId: unbindAiRole
+      summary: Leave a role without a model. Admin only.
+      responses:
+        "204":
+          description: Unbound.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ai/roles/{role}/preview:
+    parameters:
+      - $ref: "#/components/parameters/AiRoleParam"
+    post:
+      tags: [ai]
+      operationId: previewAiRole
+      summary: What binding a role to a model would send out of the network and what the pending work would cost. Changes nothing. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiRolePreviewRequest" }
+      responses:
+        "200":
+          description: The preview.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiRolePreview" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ai/usage:
+    get:
+      tags: [ai]
+      operationId: getAiUsage
+      summary: Metered usage per day, connection, model and role, and the state of today's budgets. Admin only.
+      parameters:
+        - name: from
+          in: query
+          description: First day, UTC. Defaults to 29 days before `to`.
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          description: Last day, UTC. Defaults to today.
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: The usage rows, newest day first, and one budget state per connection and role that has a budget.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiUsageReport" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ai/settings:
+    get:
+      tags: [ai]
+      operationId: getAiSettings
+      summary: Server-wide AI switches. Admin only.
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiSettings" }
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [ai]
+      operationId: updateAiSettings
+      summary: Change the server-wide AI switches. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiSettingsUpdate" }
+      responses:
+        "200":
+          description: The settings after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiSettings" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}/text:
+    get:
+      tags: [insights]
+      operationId: getFileText
+      summary: Text extracted from the current version of a file.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The extracted text, page by page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtractedText" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}/transcript:
+    get:
+      tags: [insights]
+      operationId: getFileTranscript
+      summary: Timed transcript of the current version of an audio or video file.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The transcript.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transcript" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}/reanalyze:
+    post:
+      tags: [insights]
+      operationId: reanalyzeFile
+      summary: Run the analysis again, or the whole pipeline with scope "all".
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FileReanalyzeRequest" }
+      responses:
+        "202":
+          description: Accepted. Progress arrives as pipeline.progress events.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}/analysis:
+    patch:
+      tags: [insights]
+      operationId: updateFileAnalysis
+      summary: Correct fields of the analysis by hand. Corrected fields survive later re-analysis.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnalysisPatch" }
+      responses:
+        "200":
+          description: The analysis after the correction.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Analysis" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/reanalyze:
+    post:
+      tags: [insights]
+      operationId: reanalyzeFiles
+      summary: Estimate, or queue, a new analysis of every live file that matches a filter. Admins only.
+      description: >-
+        With dry_run, or without the field, nothing is queued and the answer is the estimate. Only
+        dry_run false queues analyze, at background priority, for the current version of each matching file; asking again before
+        those jobs ran queues nothing more. Fields corrected by hand survive the new analysis. The
+        apps always fetch the estimate and ask for confirmation first. This is how a new chat model
+        or an edited taxonomy reaches the files already analysed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReanalyzeRequest" }
+      responses:
+        "200":
+          description: dry_run was true or absent. The estimate; nothing was queued.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReanalyzeEstimate" }
+        "202":
+          description: The analysis of the matching files was queued. The estimate of those files, and queued.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReanalyzeEstimate" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/index:
+    get:
+      tags: [index]
+      operationId: getIndexStatus
+      summary: State of the search index, its targets, coverage and the cost of a full re-embedding. Admins only.
+      responses:
+        "200":
+          description: Index status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IndexStatus" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/index/reindex:
+    post:
+      tags: [index]
+      operationId: startReindex
+      summary: Build a new index target from Postgres and switch to it when it is complete. Admins only.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReindexRequest" }
+      responses:
+        "202":
+          description: The reindex was requested; a worker starts it within seconds.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IndexStatus" }
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/search:
+    post:
+      tags: [search]
+      operationId: searchFiles
+      summary: Semantic search over the caller's files. Always embeds the query and reranks; degrades with a notice when a role is down.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SearchRequest" }
+      responses:
+        "200":
+          description: Files that match, best first, with the passages that matched.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SearchResponse" }
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/suggest:
+    get:
+      tags: [search]
+      operationId: suggestFiles
+      summary: Instant suggestions by file name. Accents and case are ignored and small typos tolerated.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 20, default: 8 }
+      responses:
+        "200":
+          description: Files whose names match, names that start with the text first. next_cursor is always null.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FilePage" }
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}/similar:
+    get:
+      tags: [search]
+      operationId: listSimilarFiles
+      summary: Files similar to this one, by the stored card vector, reranked with the card text.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        "200":
+          description: Similar files, best first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SearchResponse" }
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/ask:
+    post:
+      tags: [raw]
+      operationId: askFiles
+      summary: Answer a question from the caller's files, streamed as server-sent events.
+      description: |
+        One question, one answer. There is no conversation state.
+
+        On success the response is `text/event-stream` with these events, in this order:
+
+        1. `sources`, exactly once. Data: `AskSourcesEvent`, the numbered passages the model
+           receives. The list is empty when the search found nothing; the model is then not
+           called and `done` follows at once with `outcome` `no_sources`.
+        2. `delta`, zero or more times. Data: `AskDeltaEvent`, the next piece of the answer.
+        3. `done` (data: `AskDoneEvent`) or `error` (data: `Problem`), exactly once. The stream
+           ends after it. After `error` the text received so far is incomplete.
+
+        Lines that start with `:` are keep-alive comments and carry no data.
+
+        The answer is plain text written by a model: clients show it as text and never load
+        anything it refers to. It cites sources with markers: `[`, a number of one to three
+        digits, more such numbers after commas if any (white space around a comma allowed), and
+        `]`, so `[1]`, `[2][5]`, `[1, 3]` and `[1,3]`. Each number is the `number` of a source. A
+        marker is a citation only when every number in it is the number of a source in the
+        `sources` event (`done.citations` lists those the answer cites); anything else, `[7]`
+        with five sources or `[1-3]`, is ordinary text.
+
+        Failures before the stream starts are ordinary problem responses: 400 `bad_request`,
+        401 `unauthenticated`, 413 `body_too_large`, 422 (`question_required`,
+        `question_too_long`, `language_invalid`, `too_many_spaces`, `filters_invalid`),
+        429 `ask_in_progress`, 500 `internal`, and 503 (`unavailable` when the credentials could
+        not be checked, `chat_not_configured`, `chat_unavailable`, `chat_context_too_small`, and
+        the search's `index_unavailable` and `search_degraded`). In an `error` event the codes
+        are `chat_not_configured`, `chat_unavailable`, `chat_context_too_small`, `chat_failed`,
+        `chat_empty_answer` and `internal`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AskRequest" }
+      responses:
+        "200":
+          description: The event stream described above.
+          content:
+            text/event-stream:
+              schema: { type: string }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/files/{id}/notes:
+    get:
+      tags: [notes]
+      operationId: listFileNotes
+      summary: Notes of a file, oldest first.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, format: int32, minimum: 1, maximum: 200, default: 50 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: One page of notes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotePage" }
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [notes]
+      operationId: createFileNote
+      summary: Add a text note (JSON) or a voice note (multipart with the recording).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoteText" }
+          multipart/form-data:
+            schema:
+              type: object
+              required: [audio]
+              properties:
+                audio:
+                  type: string
+                  format: binary
+                  description: The recording, in any container and codec ffmpeg decodes.
+                language:
+                  type: string
+                  description: Optional BCP 47 hint for the transcription. Send it before audio; a language part after the recording is ignored.
+      responses:
+        "201":
+          description: The note. A voice note starts with transcript_status pending or no_model.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/notes/{id}:
+    patch:
+      tags: [notes]
+      operationId: updateNote
+      summary: Replace the text of a note, or correct the transcript of a voice note.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoteText" }
+      responses:
+        "200":
+          description: The note after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [notes]
+      operationId: deleteNote
+      summary: Delete a note and, for a voice note, stop serving its recording.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/notes/{id}/audio:
+    get:
+      tags: [raw]
+      operationId: getNoteAudio
+      summary: The original recording of a voice note. Supports Range. Accepts the audio_url token.
+      description: >-
+        Authenticated by the Authorization header or by the t token of the note's audio_url, which
+        only opens the recording of the note it was issued for.
+      security:
+        - bearerAuth: []
+        - {}
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: t, in: query, description: "Token taken from the note's audio_url.", schema: { type: string } }
+      responses:
+        "200":
+          description: The whole recording, with the media type it was uploaded with.
+          content:
+            audio/*:
+              schema: { type: string, format: binary }
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "206":
+          description: The requested byte range.
+          content:
+            audio/*:
+              schema: { type: string, format: binary }
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "304":
+          description: Not modified (If-Modified-Since).
+        "416":
+          description: Range not satisfiable.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/taxonomy:
+    get:
+      tags: [taxonomy]
+      operationId: getTaxonomy
+      summary: The categories the analysis may assign. Any authenticated user.
+      responses:
+        "200":
+          description: The taxonomy.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Taxonomy" }
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/taxonomy:
+    put:
+      tags: [taxonomy]
+      operationId: replaceTaxonomy
+      summary: Replace the taxonomy. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Taxonomy" }
+      responses:
+        "200":
+          description: The taxonomy as stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Taxonomy" }
+        default:
+          $ref: "#/components/responses/Problem"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Limit:
+      name: limit
+      in: query
+      description: Page size.
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor taken from next_cursor of the previous page.
+      schema: { type: string }
+    AiConnectionId:
+      name: connection_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    AiModelId:
+      name: model_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    AiRoleParam:
+      name: role
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/AiRole" }
+  responses:
+    Problem:
+      description: Error, as RFC 9457 problem details.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, ready]
+    ServerInfo:
+      type: object
+      required: [name, version, commit, api_version, instance_id, min_client_version, features, limits]
+      properties:
+        name: { type: string, example: Syvoray File Master }
+        version: { type: string, example: 0.1.0 }
+        commit: { type: string }
+        api_version: { type: string, enum: [v1] }
+        instance_id: { type: string, format: uuid }
+        min_client_version: { type: string, example: 0.1.0 }
+        features:
+          type: array
+          items: { type: string }
+        limits:
+          type: object
+          additionalProperties: { type: integer, format: int64 }
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, example: about:blank }
+        title: { type: string }
+        status: { type: integer, format: int32 }
+        detail: { type: string }
+        code:
+          type: string
+          description: Stable machine-readable error code.
+        request_id: { type: string }
+    UserRole:
+      type: string
+      enum: [admin, user]
+    Platform:
+      type: string
+      enum: [android, ios, macos, windows, linux, cli, other]
+    User:
+      type: object
+      required: [id, email, name, role, locale, disabled, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        name: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+        locale: { type: string, description: BCP 47 language tag., example: pt-BR }
+        disabled: { type: boolean }
+        created_at: { type: string, format: date-time }
+    UserPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/User" }
+        next_cursor: { type: string, nullable: true }
+    Session:
+      type: object
+      required: [id, device_name, platform, created_at, last_used_at, expires_at, current]
+      properties:
+        id: { type: string, format: uuid }
+        device_name: { type: string }
+        platform: { $ref: "#/components/schemas/Platform" }
+        created_at: { type: string, format: date-time }
+        last_used_at: { type: string, format: date-time, description: Last time the refresh token rotated. }
+        expires_at: { type: string, format: date-time }
+        current: { type: boolean, description: True for the session of the access token in use. }
+    SessionPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Session" }
+        next_cursor: { type: string, nullable: true }
+    AuthSession:
+      type: object
+      required: [access_token, refresh_token, token_type, expires_in, user, session]
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        token_type: { type: string, enum: [Bearer] }
+        expires_in: { type: integer, format: int32, description: Lifetime of the access token in seconds. }
+        user: { $ref: "#/components/schemas/User" }
+        session: { $ref: "#/components/schemas/Session" }
+    SetupStatus:
+      type: object
+      required: [needed]
+      properties:
+        needed:
+          type: boolean
+          description: True while the server has no user; POST /v1/setup then creates the first admin.
+    SetupRequest:
+      type: object
+      required: [email, name, password, device_name, platform]
+      properties:
+        email: { type: string }
+        name: { type: string }
+        password: { type: string, minLength: 8, maxLength: 1024 }
+        locale: { type: string, default: en }
+        device_name: { type: string }
+        platform: { $ref: "#/components/schemas/Platform" }
+    LoginRequest:
+      type: object
+      required: [email, password, device_name, platform]
+      properties:
+        email: { type: string }
+        password: { type: string }
+        device_name: { type: string }
+        platform: { $ref: "#/components/schemas/Platform" }
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token: { type: string }
+    UpdateMeRequest:
+      type: object
+      properties:
+        name: { type: string }
+        locale: { type: string }
+        current_password: { type: string, description: Required together with new_password. }
+        new_password: { type: string, minLength: 8, maxLength: 1024 }
+    CreateUserRequest:
+      type: object
+      required: [email, name, password, role]
+      properties:
+        email: { type: string }
+        name: { type: string }
+        password: { type: string, minLength: 8, maxLength: 1024 }
+        role: { $ref: "#/components/schemas/UserRole" }
+        locale: { type: string, description: Defaults to the locale of the admin creating the user. }
+    UpdateUserRequest:
+      type: object
+      properties:
+        name: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+        locale: { type: string }
+        disabled: { type: boolean }
+        password: { type: string, minLength: 8, maxLength: 1024 }
+    Space:
+      type: object
+      required: [id, kind, name, role, root_id, metadata_language]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [personal, shared] }
+        name: { type: string }
+        role: { type: string, enum: [owner, editor, viewer], description: The signed-in user's role in the space. }
+        root_id: { type: string, format: uuid, description: The space's root folder. }
+        metadata_language: { type: string, description: BCP 47 tag of the language AI metadata is written in. }
+    SpacePage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Space" }
+        next_cursor: { type: string, nullable: true }
+    NodeKind:
+      type: string
+      enum: [folder, file]
+    NodeSort:
+      type: string
+      enum: [name, recent, size]
+      default: name
+      description: name is A to Z, recent is newest change first, size is largest first.
+    NodeRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    Node:
+      type: object
+      description: >-
+        A folder or a file. Restoring from the trash never fails on a name clash or a missing
+        parent: the node comes back as "name (2)" when its name was taken, and in the space root
+        when its folder is still in the trash. In GET /v1/nodes/{id}/children, each file also carries
+        file, the same File that GET /v1/files/{id} returns; folders and the other node routes do not.
+      required: [id, space_id, parent_id, kind, name, size, mime, current_version_id, created_by, created_at, updated_at, trashed_at]
+      properties:
+        id: { type: string, format: uuid }
+        space_id: { type: string, format: uuid }
+        parent_id: { type: string, format: uuid, nullable: true, description: Null only for a space root. }
+        kind: { $ref: "#/components/schemas/NodeKind" }
+        name: { type: string, description: Empty for a space root. }
+        size: { type: integer, format: int64, description: Bytes of the current version; 0 for folders. }
+        mime: { type: string, description: Empty for folders. }
+        current_version_id: { type: string, format: uuid, nullable: true }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        trashed_at: { type: string, format: date-time, nullable: true }
+        ancestors:
+          type: array
+          description: From the space root to the parent. Present in GET /v1/nodes/{id} only.
+          items: { $ref: "#/components/schemas/NodeRef" }
+        file: { $ref: "#/components/schemas/File" }
+    NodePage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Node" }
+        next_cursor: { type: string, nullable: true }
+    CreateFolderRequest:
+      type: object
+      required: [parent_id, name]
+      properties:
+        parent_id: { type: string, format: uuid }
+        name: { type: string }
+    UpdateNodeRequest:
+      type: object
+      description: At least one field.
+      properties:
+        name: { type: string }
+        parent_id: { type: string, format: uuid }
+    CopyNodeRequest:
+      type: object
+      required: [parent_id]
+      properties:
+        parent_id: { type: string, format: uuid }
+        name: { type: string, description: Defaults to the source name. }
+        on_conflict:
+          type: string
+          enum: [rename, fail]
+          default: rename
+    MediaKind:
+      type: string
+      enum: [document, image, audio, video, archive, code, data, other]
+    FileSort:
+      type: string
+      enum: [recent, name, size]
+      default: recent
+      description: recent is newest change first, name is A to Z, size is largest first.
+    TagSource:
+      type: string
+      enum: [user, ai]
+    Tag:
+      type: object
+      required: [name, source]
+      properties:
+        name: { type: string }
+        source: { $ref: "#/components/schemas/TagSource" }
+    TagInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        source: { $ref: "#/components/schemas/TagSource" }
+    SetFileTagsRequest:
+      type: object
+      required: [tags]
+      properties:
+        tags:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/TagInput" }
+    CreateTagRequest:
+      type: object
+      required: [name]
+      properties:
+        space_id: { type: string, format: uuid, description: Defaults to the user's personal space. }
+        name: { type: string }
+    TagCount:
+      type: object
+      required: [name, files]
+      properties:
+        name: { type: string }
+        files: { type: integer, format: int64 }
+    TagCountPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/TagCount" }
+        next_cursor: { type: string, nullable: true }
+    FileVersion:
+      type: object
+      required: [id, version_no, size, mime, sha256, client_mtime, device, created_by, created_at, current]
+      properties:
+        id: { type: string, format: uuid }
+        version_no: { type: integer, format: int32 }
+        size: { type: integer, format: int64 }
+        mime: { type: string }
+        sha256: { type: string }
+        client_mtime: { type: string, format: date-time, nullable: true, description: The file's modification time on the device it came from. }
+        device: { type: string, description: Name of the device that sent this version; may be empty. }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        current: { type: boolean }
+    FileVersionPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/FileVersion" }
+        next_cursor: { type: string, nullable: true }
+    File:
+      type: object
+      required:
+        - id
+        - space_id
+        - parent_id
+        - name
+        - path
+        - size
+        - mime
+        - sha256
+        - version_id
+        - version_no
+        - client_mtime
+        - media_kind
+        - category
+        - created_by
+        - created_at
+        - updated_at
+        - favorite
+        - tags
+        - content_url
+      properties:
+        id: { type: string, format: uuid }
+        space_id: { type: string, format: uuid }
+        parent_id: { type: string, format: uuid }
+        name: { type: string }
+        path: { type: string, example: /Documents/2023/contract.pdf }
+        size: { type: integer, format: int64 }
+        mime: { type: string }
+        sha256: { type: string }
+        version_id: { type: string, format: uuid }
+        version_no: { type: integer, format: int32 }
+        client_mtime: { type: string, format: date-time, nullable: true }
+        media_kind:
+          allOf: [{ $ref: "#/components/schemas/MediaKind" }]
+          nullable: true
+          description: Null until the file has been probed.
+        category: { type: string, nullable: true, description: Taxonomy key. Null until the file has been analysed. }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        favorite: { type: boolean, description: Whether it is a favorite of the signed-in user. }
+        tags:
+          type: array
+          items: { $ref: "#/components/schemas/Tag" }
+        content_url:
+          type: string
+          description: >-
+            Relative URL of the current version's content, carrying a token that is valid for
+            this file, version and user for a limited time. Usable without an Authorization header.
+        pipeline:
+          $ref: "#/components/schemas/PipelineStatus"
+        analysis: { $ref: "#/components/schemas/Analysis" }
+        notes_count: { type: integer, format: int32, minimum: 0, description: How many notes the file has. }
+    PipelineStatus:
+      type: object
+      description: Where the ingestion pipeline stands for the file's current version.
+      required: [version_id, status, stages]
+      properties:
+        version_id: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [processing, ready, partial]
+          x-enum-varnames: [PipelineProcessing, PipelineReady, PipelinePartial]
+          description: >-
+            processing while any stage is pending or running; ready when every stage is done or
+            skipped; partial otherwise (a stage failed or is waiting), with the reason in the stage.
+        stages:
+          type: object
+          description: One entry per stage that applies to the file, keyed by stage name.
+          additionalProperties: { $ref: "#/components/schemas/PipelineStage" }
+    PipelineStage:
+      type: object
+      required: [state, updated_at]
+      properties:
+        state:
+          type: string
+          enum: [pending, running, done, failed, waiting_model, no_model, waiting_budget, skipped]
+          x-enum-varnames: [StagePending, StageRunning, StageDone, StageFailed, StageWaitingModel, StageNoModel, StageWaitingBudget, StageSkipped]
+        reason:
+          type: string
+          description: Why the stage waits, failed or was skipped, for example "model:vision".
+        updated_at: { type: string, format: date-time }
+    QueueStats:
+      type: object
+      required: [kinds, parked, oldest_queued_seconds]
+      properties:
+        kinds:
+          type: array
+          items: { $ref: "#/components/schemas/QueueKindStats" }
+        parked:
+          type: array
+          description: Parked jobs by reason, for example "model:vision".
+          items: { $ref: "#/components/schemas/QueueParkedReason" }
+        oldest_queued_seconds:
+          type: number
+          format: double
+          description: Age of the oldest job that is due and still queued; 0 when there is none.
+    QueueKindStats:
+      type: object
+      required: [kind, queued, running, parked, failed, done, oldest_queued_seconds]
+      properties:
+        kind: { type: string }
+        queued: { type: integer, format: int64 }
+        running: { type: integer, format: int64 }
+        parked: { type: integer, format: int64 }
+        failed:
+          type: integer
+          format: int64
+          description: Jobs that failed for good; kept for 7 days.
+        done:
+          type: integer
+          format: int64
+          description: Finished jobs; kept for 24 hours.
+        oldest_queued_seconds: { type: number, format: double }
+    QueueParkedReason:
+      type: object
+      required: [reason, jobs]
+      properties:
+        reason: { type: string }
+        jobs: { type: integer, format: int64 }
+    FilePage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/File" }
+        next_cursor: { type: string, nullable: true }
+    AiRole:
+      type: string
+      enum: [chat, vision, asr, embed, rerank]
+    AiRoleStatus:
+      type: object
+      required: [role, bound, available, provider, model]
+      properties:
+        role: { $ref: "#/components/schemas/AiRole" }
+        bound: { type: boolean }
+        available: { type: boolean }
+        locality:
+          type: string
+          enum: [local, external]
+          description: Absent while the role has no model.
+        provider:
+          type: string
+          description: Display name of the connection; empty while the role has no model.
+        model: { type: string }
+        reason:
+          type: string
+          enum: [not_configured, connection_disabled, external_denied, needs_confirmation, connection_down, model_missing, model_failing, probe_pending, probe_failed]
+          description: Why the role is unavailable. Absent while it is available.
+    AiStatus:
+      type: object
+      required: [roles, query_understanding]
+      properties:
+        roles:
+          type: array
+          items: { $ref: "#/components/schemas/AiRoleStatus" }
+        query_understanding:
+          type: boolean
+          description: Whether searches are sent to the chat role to infer filters.
+    AiPresetRole:
+      type: object
+      required: [role, adapter]
+      properties:
+        role: { $ref: "#/components/schemas/AiRole" }
+        adapter:
+          type: string
+          enum: [openai, anthropic, rerank-http, rerank-llm, asr-chat]
+          description: rerank-llm and asr-chat mean the role is served through a chat model.
+    AiPreset:
+      type: object
+      required: [id, name, tier, kind, base_url, auth, roles, discovers_models, load_on_demand]
+      properties:
+        id: { type: string, example: openrouter }
+        name: { type: string, example: OpenRouter }
+        tier:
+          type: integer
+          format: int32
+          description: 1 and 2 as in the documentation; 0 for the generic presets.
+        kind:
+          type: string
+          enum: [cloud, local]
+        base_url:
+          type: string
+          description: Default URL; empty when the admin must type it.
+        auth:
+          type: string
+          enum: [none, bearer, header]
+        roles:
+          type: array
+          items: { $ref: "#/components/schemas/AiPresetRole" }
+        discovers_models: { type: boolean }
+        load_on_demand:
+          type: boolean
+          description: The runtime loads a model on its first request, so that request gets a longer timeout.
+        privacy_note: { type: string }
+        notes: { type: string }
+    AiPresetList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AiPreset" }
+    AiBudget:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [unlimited, units, cost]
+        limit:
+          type: number
+          format: double
+          minimum: 0
+          description: Per UTC day. In the unit of the role (tokens, audio seconds, documents) for units; in US dollars for cost. Ignored for unlimited.
+    AiBudgets:
+      type: object
+      description: Daily budget of background work, per role. A role without an entry has no budget defined.
+      properties:
+        chat: { $ref: "#/components/schemas/AiBudget" }
+        vision: { $ref: "#/components/schemas/AiBudget" }
+        asr: { $ref: "#/components/schemas/AiBudget" }
+        embed: { $ref: "#/components/schemas/AiBudget" }
+        rerank: { $ref: "#/components/schemas/AiBudget" }
+    AiConnection:
+      type: object
+      required: [id, name, preset, base_url, has_credential, extra_header_names, locality, external_confirmed, options, max_concurrency, requests_per_minute, budgets, enabled, health, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        preset: { type: string }
+        base_url: { type: string }
+        has_credential: { type: boolean }
+        extra_header_names:
+          type: array
+          items: { type: string }
+        locality:
+          type: string
+          enum: [local, external]
+        external_confirmed: { type: boolean }
+        options:
+          type: object
+          additionalProperties: true
+          description: Overrides of the preset's protocol settings.
+        max_concurrency: { type: integer, format: int32 }
+        requests_per_minute:
+          type: integer
+          format: int32
+          description: 0 means no limit.
+        budgets: { $ref: "#/components/schemas/AiBudgets" }
+        enabled: { type: boolean }
+        health:
+          type: string
+          enum: [unknown, up, down]
+        health_error: { type: string }
+        health_checked_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    AiConnectionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AiConnection" }
+    AiConnectionCreate:
+      type: object
+      required: [name, preset]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        preset: { type: string }
+        base_url:
+          type: string
+          description: Defaults to the preset's URL.
+        api_key: { type: string, writeOnly: true }
+        extra_headers:
+          type: object
+          writeOnly: true
+          additionalProperties: { type: string }
+        options:
+          type: object
+          additionalProperties: true
+        max_concurrency: { type: integer, format: int32, minimum: 1, maximum: 256 }
+        requests_per_minute: { type: integer, format: int32, minimum: 0 }
+        budgets: { $ref: "#/components/schemas/AiBudgets" }
+        enabled: { type: boolean }
+        confirm_external:
+          type: boolean
+          description: Required when the address is not local.
+    AiConnectionUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        base_url: { type: string }
+        api_key:
+          type: string
+          writeOnly: true
+          description: An empty string removes the stored credential.
+        extra_headers:
+          type: object
+          writeOnly: true
+          additionalProperties: { type: string }
+        options:
+          type: object
+          additionalProperties: true
+        max_concurrency: { type: integer, format: int32, minimum: 1, maximum: 256 }
+        requests_per_minute: { type: integer, format: int32, minimum: 0 }
+        budgets: { $ref: "#/components/schemas/AiBudgets" }
+        enabled: { type: boolean }
+        confirm_external: { type: boolean }
+    AiModelProfile:
+      type: object
+      description: What the server knows about a model. Every value is optional.
+      properties:
+        chat:
+          type: object
+          properties:
+            context_tokens: { type: integer, format: int32 }
+            max_output_tokens: { type: integer, format: int32 }
+            images: { type: boolean }
+            max_images: { type: integer, format: int32 }
+            max_image_edge: { type: integer, format: int32 }
+            audio: { type: boolean }
+            structured_output:
+              type: string
+              enum: [json_schema, json_object, prompt]
+            temperature: { type: boolean }
+            reasoning:
+              type: object
+              description: The request fragment of each reasoning level (off, low, medium, high), merged into the body.
+              additionalProperties:
+                type: object
+                additionalProperties: true
+        embed:
+          type: object
+          properties:
+            dimension: { type: integer, format: int32 }
+            max_input_tokens: { type: integer, format: int32 }
+            max_batch: { type: integer, format: int32 }
+            matryoshka: { type: boolean }
+            min_dimension: { type: integer, format: int32 }
+            output_dimension: { type: integer, format: int32 }
+            query_format: { type: string }
+            document_format: { type: string }
+            task: { type: string }
+            query_params:
+              type: object
+              additionalProperties: true
+            document_params:
+              type: object
+              additionalProperties: true
+        rerank:
+          type: object
+          properties:
+            max_docs: { type: integer, format: int32 }
+            cutoff: { type: number, format: double }
+        asr:
+          type: object
+          properties:
+            max_clip_seconds: { type: integer, format: int32 }
+        price:
+          type: object
+          description: US dollars.
+          properties:
+            input_per_mtok: { type: number, format: double }
+            output_per_mtok: { type: number, format: double }
+            audio_per_minute: { type: number, format: double }
+            per_1k_documents: { type: number, format: double }
+    AiProbeCheck:
+      type: object
+      required: [name, ok]
+      properties:
+        name: { type: string, example: json_schema }
+        ok: { type: boolean }
+        detail: { type: string }
+    AiProbe:
+      type: object
+      required: [id, model_id, role, outcome, latency_ms, error, checks, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        model_id: { type: string, format: uuid }
+        role: { $ref: "#/components/schemas/AiRole" }
+        outcome:
+          type: string
+          enum: [passed, failed, error]
+          description: failed means the model answered and did not meet the test; error means the test could not run.
+        latency_ms: { type: integer, format: int32 }
+        error: { type: string }
+        checks:
+          type: array
+          items: { $ref: "#/components/schemas/AiProbeCheck" }
+        created_at: { type: string, format: date-time }
+    AiProbeRequest:
+      type: object
+      required: [role]
+      properties:
+        role: { $ref: "#/components/schemas/AiRole" }
+    AiModel:
+      type: object
+      required: [id, connection_id, name, roles, adapters, family, profile, profile_sources, manual_profile, missing, failing, probes, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        connection_id: { type: string, format: uuid }
+        name:
+          type: string
+          description: The model's name at the provider.
+        roles:
+          type: array
+          items: { $ref: "#/components/schemas/AiRole" }
+        adapters:
+          type: object
+          description: The adapter that serves each of the model's roles.
+          additionalProperties: { type: string }
+        family:
+          type: string
+          description: Catalog family; empty when the catalog does not know the model.
+        profile: { $ref: "#/components/schemas/AiModelProfile" }
+        profile_sources:
+          type: object
+          description: Where each profile value came from, keyed by its dotted path (for example chat.context_tokens).
+          additionalProperties:
+            type: string
+            enum: [catalog, discovery, probe, manual]
+        manual_profile: { $ref: "#/components/schemas/AiModelProfile" }
+        missing:
+          type: boolean
+          description: The provider listed this model before and no longer does.
+        failing:
+          type: boolean
+          description: A call to this model kept failing; cleared by the next successful health check.
+        failing_error: { type: string }
+        probes:
+          type: array
+          description: The latest capability test per role.
+          items: { $ref: "#/components/schemas/AiProbe" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    AiModelList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AiModel" }
+    AiModelCreate:
+      type: object
+      required: [connection_id, name, roles]
+      properties:
+        connection_id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        roles:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/AiRole" }
+        adapters:
+          type: object
+          description: Only to override the preset's choice for a role.
+          additionalProperties: { type: string }
+        manual_profile: { $ref: "#/components/schemas/AiModelProfile" }
+    AiModelUpdate:
+      type: object
+      properties:
+        roles:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/AiRole" }
+        adapters:
+          type: object
+          additionalProperties: { type: string }
+        manual_profile: { $ref: "#/components/schemas/AiModelProfile" }
+    AiDiscoveredModel:
+      type: object
+      required: [name, roles, family, registered, profile]
+      properties:
+        name: { type: string }
+        roles:
+          type: array
+          description: What the listing and the catalog suggest; empty when unknown.
+          items: { $ref: "#/components/schemas/AiRole" }
+        family: { type: string }
+        registered: { type: boolean }
+        profile: { $ref: "#/components/schemas/AiModelProfile" }
+    AiDiscoveredModelList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AiDiscoveredModel" }
+    AiUseSettings:
+      type: object
+      properties:
+        reasoning:
+          type: string
+          enum: ["off", low, medium, high]
+        temperature: { type: number, format: double, minimum: 0, maximum: 2 }
+        max_output_tokens: { type: integer, format: int32, minimum: 1 }
+        timeout_ms: { type: integer, format: int32, minimum: 100 }
+    AiRoleBinding:
+      type: object
+      required: [role, concurrency, uses, status]
+      properties:
+        role: { $ref: "#/components/schemas/AiRole" }
+        model_id:
+          type: string
+          format: uuid
+          description: Absent while the role has no model.
+        concurrency: { type: integer, format: int32 }
+        uses:
+          type: object
+          description: Effective settings per use of the role (analyze, query, ask, describe_image, describe_video).
+          additionalProperties: { $ref: "#/components/schemas/AiUseSettings" }
+        status: { $ref: "#/components/schemas/AiRoleStatus" }
+        updated_at: { type: string, format: date-time }
+    AiRoleBindingList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AiRoleBinding" }
+    AiRoleBindingUpdate:
+      type: object
+      required: [model_id]
+      properties:
+        model_id: { type: string, format: uuid }
+        concurrency: { type: integer, format: int32, minimum: 1, maximum: 64 }
+        uses:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/AiUseSettings" }
+        confirm_external:
+          type: boolean
+          description: Required when the model's connection is external.
+        confirm_estimate:
+          type: boolean
+          description: Required when the preview reports pending work.
+    AiEstimate:
+      type: object
+      required: [calls, units, unit]
+      properties:
+        calls: { type: integer, format: int64 }
+        units: { type: number, format: double }
+        unit:
+          type: string
+          enum: [tokens, audio_seconds, documents]
+        cost:
+          type: number
+          format: double
+          description: US dollars. Absent when the model's price is unknown.
+        exceeds_budget: { type: boolean }
+    AiRolePreviewRequest:
+      type: object
+      required: [model_id]
+      properties:
+        model_id: { type: string, format: uuid }
+    AiRolePreview:
+      type: object
+      required: [role, model_id, external, provider, sends, needs_external_confirmation, needs_estimate_confirmation, estimate]
+      properties:
+        role: { $ref: "#/components/schemas/AiRole" }
+        model_id: { type: string, format: uuid }
+        external: { type: boolean }
+        provider: { type: string }
+        sends:
+          type: array
+          description: What starts leaving for this provider once the role is bound.
+          items:
+            type: string
+            enum: [file_text, notes, questions_with_passages, images, video_frames, audio, passages, queries, candidate_passages]
+        needs_external_confirmation: { type: boolean }
+        needs_estimate_confirmation: { type: boolean }
+        estimate: { $ref: "#/components/schemas/AiEstimate" }
+    AiUsage:
+      type: object
+      required: [day, connection_id, model_id, role, background, requests, input_tokens, output_tokens, audio_seconds, documents, estimated_cost]
+      properties:
+        day: { type: string, format: date }
+        connection_id: { type: string, format: uuid }
+        model_id: { type: string, format: uuid }
+        role: { $ref: "#/components/schemas/AiRole" }
+        background: { type: boolean }
+        requests: { type: integer, format: int64 }
+        input_tokens: { type: integer, format: int64 }
+        output_tokens: { type: integer, format: int64 }
+        audio_seconds: { type: number, format: double }
+        documents: { type: integer, format: int64 }
+        estimated_cost: { type: number, format: double }
+    AiBudgetState:
+      type: object
+      required: [connection_id, role, mode, used, exhausted]
+      properties:
+        connection_id: { type: string, format: uuid }
+        role: { $ref: "#/components/schemas/AiRole" }
+        mode:
+          type: string
+          enum: [unlimited, units, cost]
+        limit: { type: number, format: double }
+        used:
+          type: number
+          format: double
+          description: Today's background usage, in the unit of the budget.
+        exhausted: { type: boolean }
+    AiUsageReport:
+      type: object
+      required: [items, budgets]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AiUsage" }
+        budgets:
+          type: array
+          items: { $ref: "#/components/schemas/AiBudgetState" }
+    AiSettings:
+      type: object
+      required: [query_understanding, query_understanding_effective]
+      properties:
+        query_understanding:
+          type: string
+          enum: [auto, "on", "off"]
+          description: auto means on while the chat role is local and off while it is external.
+        query_understanding_effective: { type: boolean }
+    AiSettingsUpdate:
+      type: object
+      required: [query_understanding]
+      properties:
+        query_understanding:
+          type: string
+          enum: [auto, "on", "off"]
+    Locator:
+      type: object
+      description: Where a passage sits inside a file. At most one of page, the time range and note_id is set.
+      properties:
+        page: { type: integer, format: int32, minimum: 1 }
+        start_ms: { type: integer, format: int64, minimum: 0 }
+        end_ms: { type: integer, format: int64, minimum: 0 }
+        note_id: { type: string, format: uuid }
+    IndexEstimate:
+      type: object
+      required: [points, tokens, calls]
+      properties:
+        points: { type: integer, format: int64 }
+        tokens: { type: integer, format: int64 }
+        calls: { type: integer, format: int64 }
+    IndexTarget:
+      type: object
+      required: [id, state, fingerprint, dimension, quantization, coverage, points, dense_points, cursor_lag, filled, dense_blocked, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        state: { type: string, enum: [building, active, retiring] }
+        fingerprint: { type: string }
+        embed_model:
+          type: string
+          description: Model family of the target. Absent for a sparse-only target.
+        dimension: { type: integer }
+        quantization: { type: string, enum: [scalar, binary, none] }
+        coverage: { type: number, format: double, minimum: 0, maximum: 1 }
+        points: { type: integer, format: int64 }
+        dense_points: { type: integer, format: int64 }
+        cursor_lag: { type: integer, format: int64 }
+        filled: { type: boolean }
+        dense_blocked: { type: boolean }
+        created_at: { type: string, format: date-time }
+        activated_at: { type: string, format: date-time }
+    IndexStatus:
+      type: object
+      required: [state, coverage, targets, estimate]
+      properties:
+        state: { type: string, enum: [ready, reindexing, backfilling, unavailable] }
+        coverage: { type: number, format: double, minimum: 0, maximum: 1 }
+        reindex_required:
+          type: string
+          enum: [embed_model_changed, canary_mismatch, collections_missing]
+          description: Present when a reindex is needed and has not started.
+        targets:
+          type: array
+          items: { $ref: "#/components/schemas/IndexTarget" }
+        estimate: { $ref: "#/components/schemas/IndexEstimate" }
+    ReindexRequest:
+      type: object
+      properties:
+        quantization:
+          type: string
+          enum: [scalar, binary, none]
+          description: Quantization of the new target. Omitted, the active target's (scalar when there is none).
+    SearchDateRange:
+      type: object
+      required: [field]
+      properties:
+        field: { type: string, enum: [created_at, updated_at, captured_at] }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+    SearchFilters:
+      type: object
+      properties:
+        folder_id:
+          type: string
+          format: uuid
+          description: Only files inside this folder, at any depth.
+        media_kinds:
+          type: array
+          maxItems: 8
+          items: { type: string, enum: [document, image, audio, video, archive, code, data, other] }
+        categories:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 64 }
+        tags:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 100 }
+        mime:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 255 }
+        language: { type: string, minLength: 2, maxLength: 35 }
+        has_notes: { type: boolean }
+        date: { $ref: "#/components/schemas/SearchDateRange" }
+    SearchRequest:
+      type: object
+      required: [query]
+      properties:
+        query: { type: string, minLength: 1, maxLength: 1000 }
+        space_ids:
+          type: array
+          maxItems: 50
+          description: Spaces to search. Omitted or empty means every space the caller can read.
+          items: { type: string, format: uuid }
+        filters: { $ref: "#/components/schemas/SearchFilters" }
+        understand:
+          type: boolean
+          default: true
+          description: Let the server infer filters from the query. Send false after the user removes an inferred filter.
+        limit: { type: integer, minimum: 1, maximum: 50, default: 20 }
+        cursor:
+          type: string
+          maxLength: 512
+          description: next_cursor of the previous page. The other fields are ignored when it is present.
+    SearchMatch:
+      type: object
+      required: [chunk_id, kind, text, locator, score]
+      properties:
+        chunk_id: { type: string, format: uuid }
+        kind: { type: string, enum: [card, content, transcript, visual, note] }
+        text: { type: string }
+        locator: { $ref: "#/components/schemas/Locator" }
+        score: { type: number, format: double }
+    SearchHit:
+      type: object
+      required: [file, score, matches]
+      properties:
+        file: { $ref: "#/components/schemas/File" }
+        score: { type: number, format: double }
+        matches:
+          type: array
+          maxItems: 3
+          items: { $ref: "#/components/schemas/SearchMatch" }
+    Degraded:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, enum: [rerank_unavailable, embed_unavailable, reindexing, dense_incomplete] }
+        coverage:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: Fraction of points that have a dense vector. Only with dense_incomplete.
+    SearchResponse:
+      type: object
+      required: [hits, applied_filters, inferred_filters, degraded, timings_ms, next_cursor]
+      properties:
+        hits:
+          type: array
+          items: { $ref: "#/components/schemas/SearchHit" }
+        applied_filters: { $ref: "#/components/schemas/SearchFilters" }
+        inferred_filters: { $ref: "#/components/schemas/SearchFilters" }
+        degraded:
+          type: array
+          items: { $ref: "#/components/schemas/Degraded" }
+        timings_ms:
+          type: object
+          additionalProperties: { type: integer, format: int64 }
+        next_cursor: { type: string, nullable: true }
+    AskRequest:
+      type: object
+      required: [question]
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: The question, in any language. Leading and trailing white space is ignored.
+        space_ids:
+          type: array
+          maxItems: 50
+          items: { type: string, format: uuid }
+          description: Spaces to search. Omitted or empty means every space the caller can read.
+        filters:
+          $ref: "#/components/schemas/SearchFilters"
+        language:
+          type: string
+          pattern: "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8}){0,3}$"
+          example: pt-BR
+          description: BCP 47 tag of the language to answer in. Omitted means the language of the question.
+    AskSource:
+      type: object
+      required: [number, node_id, chunk_id, file_name, kind, text, locator]
+      properties:
+        number:
+          type: integer
+          minimum: 1
+          description: What the answer cites as [number]. Sources are numbered from 1, best first.
+        node_id:
+          type: string
+          format: uuid
+          description: The file the passage comes from.
+        chunk_id: { type: string, format: uuid }
+        file_name: { type: string }
+        title:
+          type: string
+          description: The file's title from its analysis, when there is one.
+        kind:
+          type: string
+          enum: [card, content, transcript, visual, note]
+        text:
+          type: string
+          description: The passage exactly as the model received it.
+        locator:
+          $ref: "#/components/schemas/Locator"
+    AskSourcesEvent:
+      type: object
+      required: [sources]
+      properties:
+        sources:
+          type: array
+          items: { $ref: "#/components/schemas/AskSource" }
+    AskDeltaEvent:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+    AskUsage:
+      type: object
+      required: [input_tokens, output_tokens]
+      properties:
+        input_tokens: { type: integer, minimum: 0 }
+        output_tokens: { type: integer, minimum: 0 }
+    AskDoneEvent:
+      type: object
+      required: [outcome, usage, degraded, citations]
+      properties:
+        outcome:
+          type: string
+          enum: [answered, no_sources]
+        usage: { $ref: "#/components/schemas/AskUsage" }
+        degraded:
+          type: array
+          items: { $ref: "#/components/schemas/Degraded" }
+          description: The degraded-mode notices of the search that found the sources.
+        citations:
+          type: array
+          items: { type: integer, minimum: 1 }
+          description: Numbers of the sources the answer cites, ascending and without repeats.
+    Entities:
+      type: object
+      required: [people, organizations, places, products]
+      properties:
+        people: { type: array, items: { type: string } }
+        organizations: { type: array, items: { type: string } }
+        places: { type: array, items: { type: string } }
+        products: { type: array, items: { type: string } }
+    KeyDate:
+      type: object
+      required: [date, label]
+      properties:
+        date: { type: string, format: date }
+        label: { type: string }
+    Amount:
+      type: object
+      required: [value, currency, label]
+      properties:
+        value: { type: number, format: double }
+        currency: { type: string, description: "ISO 4217 code, or empty when unknown." }
+        label: { type: string }
+    Analysis:
+      type: object
+      required: [version_id, title, summary, category, doc_type, language, entities, key_dates, amounts, sensitivity, suggested_name, confidence, model, user_fields, updated_at]
+      properties:
+        version_id: { type: string, format: uuid, description: The file version this analysis describes. }
+        title: { type: string }
+        summary: { type: string }
+        category: { type: string, description: "A taxonomy key, or empty when the file was never classified." }
+        doc_type: { type: string }
+        language: { type: string, description: BCP 47 language of the content. }
+        entities: { $ref: "#/components/schemas/Entities" }
+        key_dates: { type: array, items: { $ref: "#/components/schemas/KeyDate" } }
+        amounts: { type: array, items: { $ref: "#/components/schemas/Amount" } }
+        sensitivity:
+          type: string
+          enum: [none, personal, financial, health, credentials]
+          x-enum-varnames: [SensitivityNone, SensitivityPersonal, SensitivityFinancial, SensitivityHealth, SensitivityCredentials]
+        suggested_name: { type: string, description: "A better file name, or empty. Never applied automatically." }
+        confidence: { type: number, format: double, minimum: 0, maximum: 1 }
+        model: { type: string, description: "The model that produced the analysis; empty when every field came from the user." }
+        user_fields:
+          type: array
+          description: Fields corrected by hand. Re-analysis never overwrites them.
+          items:
+            type: string
+            enum: [title, summary, category, doc_type, suggested_name]
+            x-enum-varnames: [AnalysisFieldTitle, AnalysisFieldSummary, AnalysisFieldCategory, AnalysisFieldDocType, AnalysisFieldSuggestedName]
+        updated_at: { type: string, format: date-time }
+    AnalysisPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title: { type: string, maxLength: 200 }
+        summary: { type: string, maxLength: 4000 }
+        category: { type: string, description: Must be a key of the taxonomy. }
+        doc_type: { type: string, maxLength: 80 }
+        suggested_name: { type: string, maxLength: 0, description: "Only the empty string is accepted: it dismisses the suggestion." }
+    FileReanalyzeRequest:
+      type: object
+      properties:
+        scope:
+          type: string
+          enum: [analysis, all]
+          x-enum-varnames: [ReanalyzeScopeAnalysis, ReanalyzeScopeAll]
+          default: analysis
+          description: "analysis re-runs only the analysis from what was already extracted; all re-runs every stage."
+    ExtractedText:
+      type: object
+      required: [pages, truncated]
+      properties:
+        pages: { type: array, items: { $ref: "#/components/schemas/ExtractedPage" } }
+        truncated: { type: boolean, description: The text was cut at the extraction limit. }
+    ExtractedPage:
+      type: object
+      required: [page, text, needs_vision]
+      properties:
+        page: { type: integer, format: int32, minimum: 1, description: "1 for formats without pages." }
+        text: { type: string }
+        needs_vision: { type: boolean, description: The page has no text layer and was sent to the vision function. }
+    Transcript:
+      type: object
+      required: [language, segments]
+      properties:
+        language: { type: string }
+        segments: { type: array, items: { $ref: "#/components/schemas/TranscriptSegment" } }
+    TranscriptSegment:
+      type: object
+      required: [start_ms, end_ms, text]
+      properties:
+        start_ms: { type: integer, format: int64, minimum: 0 }
+        end_ms: { type: integer, format: int64, minimum: 0 }
+        text: { type: string }
+    ReanalyzeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        space_id: { type: string, format: uuid, description: Only the files of this space. }
+        category:
+          type: string
+          description: Only the files whose current version has this category. Any key, also one the taxonomy no longer has.
+        dry_run:
+          type: boolean
+          default: true
+          description: Only estimate; queue nothing. Absent means true, so only an explicit false queues work.
+    ReanalyzeEstimate:
+      type: object
+      required: [files, calls, input_tokens, external]
+      properties:
+        files: { type: integer, format: int64, minimum: 0, description: Live files that match the filter. }
+        calls: { type: integer, format: int64, minimum: 0, description: "Calls to the chat model: one analysis per file." }
+        input_tokens: { type: integer, format: int64, minimum: 0, description: Estimated input tokens of those calls. }
+        external: { type: boolean, description: "The chat function is bound to an external provider, so the content of the files leaves the server." }
+        queued:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Only in the 202 response. Files whose analysis was queued; a file already waiting keeps its one job.
+    Note:
+      type: object
+      required: [id, node_id, author_id, kind, text, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        node_id: { type: string, format: uuid }
+        author_id: { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [text, voice]
+          x-enum-varnames: [NoteKindText, NoteKindVoice]
+        text: { type: string, description: "The note, or the transcript of a voice note (the user's correction once edited)." }
+        transcript_status:
+          type: string
+          enum: [pending, done, failed, no_model]
+          x-enum-varnames: [NoteTranscriptPending, NoteTranscriptDone, NoteTranscriptFailed, NoteTranscriptNoModel]
+          description: Voice notes only.
+        duration_ms: { type: integer, format: int64, minimum: 0, description: Voice notes only. }
+        audio_url: { type: string, description: "Voice notes only: path of the recording with a signed token, valid for 6 hours." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    NotePage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Note" } }
+        next_cursor: { type: string, nullable: true }
+    NoteText:
+      type: object
+      required: [text]
+      additionalProperties: false
+      properties:
+        text: { type: string, minLength: 1, maxLength: 20000 }
+    TaxonomyCategory:
+      type: object
+      required: [key, label]
+      additionalProperties: false
+      properties:
+        key: { type: string, pattern: "^[a-z][a-z0-9_]{0,31}$" }
+        label: { type: string, minLength: 1, maxLength: 60, description: "Display name for keys the apps have no translation for." }
+        description: { type: string, maxLength: 200, description: Shown to the model to help it choose. }
+    Taxonomy:
+      type: object
+      required: [categories]
+      additionalProperties: false
+      properties:
+        categories:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items: { $ref: "#/components/schemas/TaxonomyCategory" }

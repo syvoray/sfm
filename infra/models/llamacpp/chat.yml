@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# chat and vision on llama.cpp (GGUF plus vision projector). Pick the GPU backend with
+# --profile cuda, rocm or vulkan. Every value comes from the host file (hosts/<alias>.env).
+name: sfm-chat
+
+x-llamacpp: &llamacpp
+  container_name: sfm-chat
+  restart: unless-stopped
+  ports:
+    - "${SFM_BIND:-0.0.0.0}:${SFM_CHAT_PORT:-8000}:8080"
+  volumes:
+    - "${SFM_MODELS_DIR:?set SFM_MODELS_DIR in the host file}:/models:ro"
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/health"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 30m
+  command: >-
+    --model /models/${SFM_CHAT_MODEL:?set SFM_CHAT_MODEL in the host file}
+    --mmproj /models/${SFM_CHAT_MMPROJ:?set SFM_CHAT_MMPROJ in the host file}
+    --alias ${SFM_CHAT_NAME:?set SFM_CHAT_NAME in the host file}
+    --ctx-size ${SFM_CHAT_CTX:-32768}
+    --n-gpu-layers all
+    ${SFM_CHAT_SPLIT:+--split-mode layer --tensor-split ${SFM_CHAT_SPLIT}}
+    --jinja
+    --reasoning-format deepseek
+    --no-webui
+    ${SFM_CHAT_EXTRA_ARGS:-}
+
+services:
+  cuda:
+    <<: *llamacpp
+    profiles: [cuda]
+    image: ${SFM_LLAMACPP_IMAGE_CUDA:-ghcr.io/ggml-org/llama.cpp:server-cuda-b12627}
+    gpus: all
+    environment:
+      CUDA_VISIBLE_DEVICES: "${SFM_CHAT_GPUS:-0}"
+
+  rocm:
+    <<: *llamacpp
+    profiles: [rocm]
+    image: ${SFM_LLAMACPP_IMAGE_ROCM:-ghcr.io/ggml-org/llama.cpp:server-rocm-b12627}
+    devices: [/dev/kfd, /dev/dri]
+    group_add: ["${SFM_VIDEO_GID:-video}", "${SFM_RENDER_GID:-render}"]
+    security_opt: [seccomp=unconfined]
+    environment:
+      HIP_VISIBLE_DEVICES: "${SFM_CHAT_GPUS:-0}"
+
+  vulkan:
+    <<: *llamacpp
+    profiles: [vulkan]
+    image: ${SFM_LLAMACPP_IMAGE_VULKAN:-ghcr.io/ggml-org/llama.cpp:server-vulkan-b12627}
+    devices: [/dev/dri]
+    group_add: ["${SFM_VIDEO_GID:-video}", "${SFM_RENDER_GID:-render}"]
+    environment:
+      GGML_VK_VISIBLE_DEVICES: "${SFM_CHAT_GPUS:-0}"

@@ -1,0 +1,149 @@
+{
+  "chat": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-vllm-a1",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "Qwen/Qwen3.8-27B",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "{\"name\":\"Ana\",\"age\":30}",
+            "reasoning": null
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      }
+    }
+  },
+  "reasoning_mixed": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-vllm-a2",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "Qwen/Qwen3.8-27B",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "{\"name\":\"Ana\",\"age\":30}",
+            "reasoning": "The user wants a person."
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      }
+    }
+  },
+  "invalid_json": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-vllm-a3",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "Qwen/Qwen3.8-27B",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "Sure! Here is the person: name Ana, age 30."
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      }
+    }
+  },
+  "truncated": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-vllm-a4",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "Qwen/Qwen3.8-27B",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "length",
+          "message": {
+            "role": "assistant",
+            "content": "{\"name\":\"Ana\",\"ag"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      }
+    }
+  },
+  "rate_limited": {
+    "status": 429,
+    "header": {
+      "Content-Type": "application/json",
+      "Retry-After": "2"
+    },
+    "body": {
+      "object": "error",
+      "message": "Too many requests",
+      "type": "TooManyRequests",
+      "code": 429
+    }
+  },
+  "chat_stream": {
+    "status": 200,
+    "header": {
+      "Content-Type": "text/event-stream"
+    },
+    "lines": [
+      "data: {\"id\":\"chatcmpl-v1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"Qwen/Qwen3.8-27B\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\",\"reasoning\":\"The user wants a person.\"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-v1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"Qwen/Qwen3.8-27B\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"{\\\"name\\\":\"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-v1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"Qwen/Qwen3.8-27B\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\\"Ana\\\",\"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-v1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"Qwen/Qwen3.8-27B\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\\"age\\\":30}\"},\"finish_reason\":\"stop\"}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-v1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"Qwen/Qwen3.8-27B\",\"choices\":[],\"usage\":{\"prompt_tokens\":52,\"completion_tokens\":11,\"total_tokens\":63}}",
+      "",
+      "data: [DONE]",
+      ""
+    ]
+  },
+  "embed": {"status": 200, "header": {"Content-Type": "application/json"}, "body": {"object": "list", "model": "qwen3-embedding-8b", "data": [{"object": "embedding", "index": 1, "embedding": [0, 1, 0]}, {"object": "embedding", "index": 0, "embedding": [0.6, 0.8, 0]}], "usage": {"prompt_tokens": 7, "total_tokens": 7}}},
+  "asr": {"status": 200, "header": {"Content-Type": "application/json"}, "body": {"text": "The weather is sunny today."}},
+  "rerank": {"status": 200, "header": {"Content-Type": "application/json"}, "body": {"id": "rerank-1", "model": "Qwen/Qwen3-Reranker-8B", "usage": {"total_tokens": 42}, "results": [{"index": 1, "document": {"text": "Paris is the capital of France."}, "relevance_score": 0.98}, {"index": 2, "document": {"text": "My bicycle has a flat tire."}, "relevance_score": 0.02}, {"index": 0, "document": {"text": "Bananas are rich in potassium."}, "relevance_score": 0.01}]}},
+  "models": {"status": 200, "header": {"Content-Type": "application/json"}, "body": {"object": "list", "data": [{"id": "Qwen/Qwen3.8-27B", "object": "model", "created": 1763800000, "owned_by": "vllm", "root": "/models/Qwen3.8-27B", "parent": null, "max_model_len": 131072, "permission": []}, {"id": "Qwen/Qwen3-Embedding-8B", "object": "model", "created": 1763800000, "owned_by": "vllm", "root": "/models/Qwen3-Embedding-8B", "parent": null, "max_model_len": 32768, "permission": []}]}}
+}

@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+version: "2"
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - misspell
+  settings:
+    misspell:
+      # Portuguese words of the sample documents and of the ingestion tests (Relatório anual), and
+      # of the search's stopword list (eles, "they").
+      ignore-rules: [anual, eles]
+  exclusions:
+    rules:
+      # Test helpers hand back a *http.Response whose body they already read and closed, and
+      # bodyclose cannot follow that across functions. Production code stays checked.
+      - path: _test\.go
+        linters: [bodyclose]
+      # The pinned Qdrant server (1.19) has no "memory" settings, so the index keeps the on_disk,
+      # always_ram and on_disk_payload fields that the 1.20 client deprecates in their favour.
+      - linters: [staticcheck]
+        text: 'SA1019: \(\*?github\.com/qdrant/go-client/qdrant\.[A-Za-z]+\)\.(Get)?(OnDisk|OnDiskPayload|AlwaysRam) is deprecated'
+formatters:
+  enable:
+    - gofmt
+    - goimports

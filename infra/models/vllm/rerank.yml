@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# rerank on vLLM (/v1/rerank). Pick the GPU vendor with --profile nvidia, amd or intel.
+# Every value comes from the host file (hosts/<alias>.env); see hosts/example.env.
+# The original Qwen3-Reranker checkpoints need SFM_RERANK_HF_OVERRIDES and
+# SFM_RERANK_CHAT_TEMPLATE; the template below is vLLM's
+# examples/pooling/score/template/qwen3_reranker.jinja (Apache-2.0).
+name: sfm-rerank
+
+x-vllm: &vllm
+  container_name: sfm-rerank
+  restart: unless-stopped
+  ipc: host
+  ports:
+    - "${SFM_BIND:-0.0.0.0}:${SFM_RERANK_PORT:-8002}:8000"
+  volumes:
+    - "${SFM_MODELS_DIR:?set SFM_MODELS_DIR in the host file}:/models:ro"
+    - cache:/root/.cache
+  configs:
+    - source: qwen3_reranker
+      target: /etc/sfm/qwen3_reranker.jinja
+  healthcheck:
+    test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 30m
+  command: >-
+    /models/${SFM_RERANK_MODEL:?set SFM_RERANK_MODEL in the host file}
+    --served-model-name ${SFM_RERANK_NAME:?set SFM_RERANK_NAME in the host file}
+    --host 0.0.0.0 --port 8000
+    --runner pooling
+    ${SFM_RERANK_HF_OVERRIDES:+--hf-overrides '${SFM_RERANK_HF_OVERRIDES}'}
+    ${SFM_RERANK_CHAT_TEMPLATE:+--chat-template ${SFM_RERANK_CHAT_TEMPLATE}}
+    --tensor-parallel-size ${SFM_RERANK_TP:-1}
+    --gpu-memory-utilization ${SFM_RERANK_GPU_MEMORY:-0.90}
+    --max-model-len ${SFM_RERANK_CTX:-8192}
+    ${SFM_RERANK_QUANTIZATION:+--quantization ${SFM_RERANK_QUANTIZATION}}
+    ${SFM_RERANK_EXTRA_ARGS:-}
+
+x-env: &env
+  HF_HUB_OFFLINE: "1"
+  VLLM_NO_USAGE_STATS: "1"
+  DO_NOT_TRACK: "1"
+
+services:
+  nvidia:
+    <<: *vllm
+    profiles: [nvidia]
+    image: ${SFM_VLLM_IMAGE_NVIDIA:-vllm/vllm-openai:v0.34.0}
+    entrypoint: ["vllm", "serve"]
+    gpus: all
+    environment:
+      <<: *env
+      CUDA_VISIBLE_DEVICES: "${SFM_RERANK_GPUS:-0}"
+
+  amd:
+    <<: *vllm
+    profiles: [amd]
+    image: ${SFM_VLLM_IMAGE_AMD:-vllm/vllm-openai-rocm:v0.34.0}
+    entrypoint: ["vllm", "serve"]
+    devices: [/dev/kfd, /dev/dri]
+    group_add: ["${SFM_VIDEO_GID:-video}", "${SFM_RENDER_GID:-render}"]
+    cap_add: [SYS_PTRACE]
+    security_opt: [seccomp=unconfined]
+    environment:
+      <<: *env
+      HIP_VISIBLE_DEVICES: "${SFM_RERANK_GPUS:-0}"
+
+  intel:
+    <<: *vllm
+    profiles: [intel]
+    image: ${SFM_VLLM_IMAGE_INTEL:-vllm/vllm-openai-xpu:v0.34.0}
+    privileged: true
+    devices: ["/dev/dri:/dev/dri"]
+    volumes:
+      - "${SFM_MODELS_DIR:?set SFM_MODELS_DIR in the host file}:/models:ro"
+      - cache:/root/.cache
+      - /dev/dri/by-path:/dev/dri/by-path
+    environment:
+      <<: *env
+      ZE_AFFINITY_MASK: "${SFM_RERANK_GPUS:-0}"
+
+configs:
+  qwen3_reranker:
+    # "|+" keeps the blank line below: the prompt must end with "</think>\n\n".
+    content: |+
+      <|im_start|>system
+      Judge whether the Document meets the requirements based on the Query and the Instruct provided. Note that the answer can only be "yes" or "no".<|im_end|>
+      <|im_start|>user
+      <Instruct>: {{ instruction | default(instruct | default(messages | selectattr("role", "eq", "system") | map(attribute="content") | first | default("Given a web search query, retrieve relevant passages that answer the query", true), true), true) }}
+      <Query>: {{ messages | selectattr("role", "eq", "query") | map(attribute="content") | first }}
+      <Document>: {{ messages | selectattr("role", "eq", "document") | map(attribute="content") | first }}<|im_end|>
+      <|im_start|>assistant
+      <think>
+
+      </think>
+
+volumes:
+  cache:

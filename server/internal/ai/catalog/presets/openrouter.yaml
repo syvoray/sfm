@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: openrouter
+name: OpenRouter
+tier: 1
+kind: cloud
+base_url: https://openrouter.ai/api/v1
+auth: bearer
+privacy_note: Requests are routed only to providers that do not store or train on your data (provider.data_collection deny).
+roles: { chat: openai, vision: openai, embed: openai, rerank: rerank-http, asr: openai }
+notes: 'Models that always reason refuse effort none; give them chat.reasoning.off in the manual profile of the model, for example {"reasoning": {"effort": "low", "exclude": true}}.'
+discovery: openrouter
+list_seconds: 3600
+settings:
+  health: { path: /key }
+  chat:
+    structured_output: json_schema
+    reasoning:
+      "off": { reasoning: { effort: none, exclude: true } }
+      low: { reasoning: { effort: low, exclude: true } }
+      medium: { reasoning: { effort: medium, exclude: true } }
+      high: { reasoning: { effort: high, exclude: true } }
+    extra_body: { provider: { data_collection: deny } }
+  embed:
+    extra_body: { provider: { data_collection: deny } }
+  rerank:
+    extra_body: { provider: { data_collection: deny } }
+  asr:
+    body: json
+    extra_body: { provider: { data_collection: deny } }

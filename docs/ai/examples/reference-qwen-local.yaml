@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+# Reference recipe: everything local on vLLM, one server per role on the ports of the local AI kit.
+# AI_HOST is the machine that runs the models (for example 192.168.10.20).
+version: 1
+connections:
+  - name: vLLM chat
+    preset: vllm
+    base_url: http://${AI_HOST}:8000/v1
+    models: [{ name: Qwen/Qwen3.8-27B, roles: [chat, vision] }]
+  - name: vLLM embed
+    preset: vllm
+    base_url: http://${AI_HOST}:8001/v1
+    models: [{ name: Qwen/Qwen3-Embedding-8B, roles: [embed] }]
+  - name: vLLM rerank
+    preset: vllm
+    base_url: http://${AI_HOST}:8002/v1
+    models: [{ name: Qwen/Qwen3-Reranker-8B, roles: [rerank] }]
+  - name: vLLM asr
+    preset: vllm
+    base_url: http://${AI_HOST}:8003/v1
+    models: [{ name: Qwen/Qwen3-ASR-1.7B, roles: [asr] }]
+roles:
+  chat: { connection: vLLM chat, model: Qwen/Qwen3.8-27B }
+  vision: { connection: vLLM chat, model: Qwen/Qwen3.8-27B }
+  embed: { connection: vLLM embed, model: Qwen/Qwen3-Embedding-8B }
+  rerank: { connection: vLLM rerank, model: Qwen/Qwen3-Reranker-8B }
+  asr: { connection: vLLM asr, model: Qwen/Qwen3-ASR-1.7B }

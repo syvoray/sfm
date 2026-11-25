@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: deepseek
+name: DeepSeek
+tier: 2
+kind: cloud
+base_url: https://api.deepseek.com/v1
+auth: bearer
+roles: { chat: openai, rerank: rerank-llm }
+discovery: openai
+settings:
+  health: { path: /models, lists: true }

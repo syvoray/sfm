@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: cohere
+name: Cohere
+tier: 2
+kind: cloud
+base_url: https://api.cohere.com
+auth: bearer
+roles: { chat: openai, embed: openai, asr: openai, rerank: rerank-http }
+discovery: none
+settings:
+  chat:
+    path: /compatibility/v1/chat/completions
+    structured_output: json_object
+  embed:
+    path: /compatibility/v1/embeddings
+  rerank:
+    path: /v2/rerank
+  asr:
+    path: /compatibility/v1/audio/transcriptions

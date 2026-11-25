@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# Network mode "tls-auto": HTTPS with certificates obtained and renewed automatically (ACME).
+# The proxy connects to the configured ACME CA. OCSP stapling is disabled.
+{
+	admin off
+	persist_config off
+	email {$SFM_ACME_EMAIL}
+	acme_ca {$SFM_ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+	ocsp_stapling off
+	servers {
+		protocols h1 h2
+		trusted_proxies static {$SFM_PROXY_TRUSTED_PROXIES:127.0.0.1/32}
+		trusted_proxies_strict
+	}
+}
+
+import common.caddy
+import sfm_health
+
+{$SFM_DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	header >Location ^http:// https://
+	import sfm_upstream
+}

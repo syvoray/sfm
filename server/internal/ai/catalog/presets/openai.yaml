@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: openai
+name: OpenAI
+tier: 1
+kind: cloud
+base_url: https://api.openai.com/v1
+auth: bearer
+privacy_note: Requests are sent with store=false, so outputs are not kept for distillation or evals.
+notes: 'Reasoning models (gpt-5, o-series) refuse temperature, which this preset never sends; for models that take it (gpt-4.1), set the connection option {"chat": {"temperature": true}} and give the reasoning models chat.temperature false in their manual profile. Reasoning tokens count against the answer budget: give a reasoning model chat.reasoning in its manual profile, for example {"off": {"reasoning_effort": "minimal"}, "low": {"reasoning_effort": "low"}, "medium": {"reasoning_effort": "medium"}, "high": {"reasoning_effort": "high"}}.'
+roles: { chat: openai, vision: openai, embed: openai, rerank: rerank-llm, asr: openai }
+discovery: openai
+settings:
+  health: { path: /models, lists: true }
+  chat:
+    max_tokens_field: max_completion_tokens
+    temperature: false
+    structured_output: json_schema
+    extra_body: { store: false }

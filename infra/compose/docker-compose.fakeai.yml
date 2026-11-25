@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# The fake AI provider, on top of docker-compose.yml: every AI role bound to sfm fakeai, a
+# deterministic fake, through ai-bootstrap.dev.yaml (format: docs/ai/bootstrap.md). For the smoke
+# test and for working on the AI layer (make dev-up-fakeai); never for real files, whose analyses it
+# would make up.
+services:
+  fakeai:
+    build:
+      context: ../../server
+      args:
+        VERSION: ${SFM_VERSION:-dev}
+        COMMIT: ${SFM_COMMIT:-unknown}
+    command: ["fakeai", "--addr", ":9099"]
+    environment:
+      # The image's health check (sfm healthcheck) asks this address for /healthz.
+      SFM_HTTP_ADDR: ":9099"
+    restart: unless-stopped
+
+  server:
+    environment:
+      SFM_AI_BOOTSTRAP_FILE: /etc/sfm/ai-bootstrap.yaml
+      SFM_AI_HEALTH_INTERVAL: 5s
+    volumes:
+      - ./ai-bootstrap.dev.yaml:/etc/sfm/ai-bootstrap.yaml:ro
+    depends_on:
+      fakeai:
+        condition: service_healthy
+
+  worker:
+    environment:
+      SFM_AI_BOOTSTRAP_FILE: /etc/sfm/ai-bootstrap.yaml
+      SFM_AI_HEALTH_INTERVAL: 5s
+    volumes:
+      - ./ai-bootstrap.dev.yaml:/etc/sfm/ai-bootstrap.yaml:ro
+    depends_on:
+      fakeai:
+        condition: service_healthy

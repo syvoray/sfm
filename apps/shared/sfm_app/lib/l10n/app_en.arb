@@ -1,0 +1,1216 @@
+{
+  "@@locale": "en",
+  "appTitle": "SFM",
+  "@appTitle": {
+    "description": "The app name in the title bar and the splash."
+  },
+  "navHome": "Home",
+  "navFiles": "Files",
+  "navFavorites": "Favorites",
+  "navTrash": "Trash",
+  "navTransfers": "Transfers",
+  "@navTransfers": {
+    "description": "The screen of uploads and downloads."
+  },
+  "navSettings": "Settings",
+  "navAdmin": "Admin",
+  "@navAdmin": {
+    "description": "The administration area, for admins only."
+  },
+  "adminUsersTitle": "Users",
+  "@adminUsersTitle": {
+    "description": "The admin page that lists the accounts of the server."
+  },
+  "commandPaletteHint": "Type a command",
+  "@commandPaletteHint": {
+    "description": "Hint of the filter field of the command palette (Ctrl+K)."
+  },
+  "commandPaletteEmpty": "No matching command",
+  "actionSignOut": "Sign out",
+  "actionRetry": "Try again",
+  "actionCancel": "Cancel",
+  "actionClose": "Close",
+  "insecureBadge": "Not encrypted",
+  "@insecureBadge": {
+    "description": "Shown in the status area when the server is reached over plain HTTP."
+  },
+  "insecureTooltip": "This server is reached over plain HTTP on your local network.",
+  "offlineBadge": "Offline",
+  "offlineBanner": "Offline. Showing what was saved on this device.",
+  "errorGeneric": "Something went wrong.",
+  "errorNetwork": "Can't reach the server.",
+  "searchUnavailableTitle": "Search is not available",
+  "searchUnavailableBody": "Searching needs the server's search feature, which this server does not offer yet.",
+  "pipelineProcessing": "Analyzing",
+  "@pipelineProcessing": {
+    "description": "The server is still analyzing the file (thumbnail, text, analysis)."
+  },
+  "pipelinePartial": "Partly processed",
+  "@pipelinePartial": {
+    "description": "Some steps of processing the file waited or failed."
+  },
+  "fileTabPreview": "Preview",
+  "fileTabDetails": "Details",
+  "fileTabVersions": "Versions",
+  "connectTitle": "Connect to a server",
+  "connectAddressLabel": "Server address",
+  "connectAddressHint": "nas.local:8080",
+  "@connectAddressHint": {
+    "description": "An example address in the address field; keep it as is."
+  },
+  "connectSecure": "HTTPS",
+  "@connectSecure": {
+    "description": "The encrypted choice of the connection; keep the protocol name."
+  },
+  "connectInsecure": "HTTP",
+  "@connectInsecure": {
+    "description": "The unencrypted choice of the connection; keep the protocol name."
+  },
+  "connectSubmit": "Connect",
+  "connectHttpWarning": "HTTP sends your password and your files without encryption. Use it only on your own network.",
+  "connectHttpRefused": "Plain HTTP is only accepted for addresses on your local network. Use HTTPS.",
+  "connectInvalidAddress": "Enter an address such as nas.local:8080.",
+  "connectUnreachable": "Can't reach this address.",
+  "connectNotSfm": "This address does not answer as an SFM server.",
+  "connectAppTooOld": "This server needs version {version} of the app or newer.",
+  "@connectAppTooOld": {
+    "description": "The server asks for a newer app.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.2.0"
+      }
+    }
+  },
+  "setupTitle": "Create the first administrator",
+  "setupIntro": "This server has no accounts yet. The account you create here will manage it.",
+  "fieldName": "Name",
+  "fieldEmail": "Email",
+  "fieldPassword": "Password",
+  "fieldPasswordHelp": "At least 8 characters",
+  "setupSubmit": "Create account",
+  "setupDone": "This server already has an administrator. Sign in instead.",
+  "errorInvalidEmail": "Enter a valid email.",
+  "errorInvalidPassword": "The password needs at least 8 characters.",
+  "errorInvalidName": "Enter a name.",
+  "loginTitle": "Sign in",
+  "loginSubmit": "Sign in",
+  "loginInvalid": "Wrong email or password.",
+  "loginDisabled": "This account is disabled.",
+  "loginRateLimited": "Too many attempts. Try again in {seconds} s.",
+  "@loginRateLimited": {
+    "description": "After too many sign-in attempts; seconds is how long to wait.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "6"
+      }
+    }
+  },
+  "loginChangeServer": "Change server",
+  "sessionEndedNotice": "Your session ended. Sign in again.",
+  "homeSearchHint": "Search or ask…",
+  "homeRecent": "Recent",
+  "@homeRecent": {
+    "description": "The heading of the recently changed files on the home screen."
+  },
+  "kindDocuments": "Documents",
+  "kindPhotos": "Photos",
+  "kindAudio": "Audio",
+  "kindVideo": "Video",
+  "homeEmpty": "Files you upload show up here.",
+  "actionUploadFiles": "Upload files",
+  "uploadsStarted": "{count, plural, =1{1 upload started} other{{count} uploads started}}",
+  "@uploadsStarted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fileSubtitle": "{size} · {date}",
+  "@fileSubtitle": {
+    "description": "Under a file's name: its size and when it last changed.",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "1.5 MB"
+      },
+      "date": {
+        "type": "String",
+        "example": "Mar 4, 2026 15:30"
+      }
+    }
+  },
+  "favoritesEmpty": "Mark files as favorites to find them here.",
+  "actionUnfavorite": "Remove from favorites",
+  "rootFolderName": "My files",
+  "@rootFolderName": {
+    "description": "The root of the personal space, in the path and the folder picker."
+  },
+  "browseEmpty": "This folder is empty.",
+  "browseViewGrid": "Grid",
+  "@browseViewGrid": {
+    "description": "Shows the folder as a grid (a button's tooltip)."
+  },
+  "browseViewList": "List",
+  "@browseViewList": {
+    "description": "Shows the folder as a list (a button's tooltip)."
+  },
+  "sortName": "Name",
+  "@sortName": {
+    "description": "Sort by name."
+  },
+  "sortRecent": "Recent",
+  "@sortRecent": {
+    "description": "Sort by the most recent change."
+  },
+  "sortSize": "Size",
+  "@sortSize": {
+    "description": "Sort by size."
+  },
+  "selectedCount": "{count, plural, =1{1 selected} other{{count} selected}}",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionOpen": "Open",
+  "actionRename": "Rename",
+  "actionMove": "Move",
+  "actionCopy": "Copy",
+  "actionDownload": "Download",
+  "actionMoveToTrash": "Move to trash",
+  "actionNewFolder": "New folder",
+  "actionUploadFolder": "Upload folder",
+  "actionCreate": "Create",
+  "actionSave": "Save",
+  "actionUpload": "Upload",
+  "folderNameLabel": "Folder name",
+  "nameLabel": "Name",
+  "moveHere": "Move here",
+  "copyHere": "Copy here",
+  "errorNameConflict": "An item with this name already exists here.",
+  "shareUploadTitle": "{count, plural, =1{Upload 1 item to {folder}?} other{Upload {count} items to {folder}?}}",
+  "@shareUploadTitle": {
+    "description": "Asks before uploading what another app shared; folder is where it goes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "folder": {
+        "type": "String",
+        "example": "Docs"
+      }
+    }
+  },
+  "sortTooltip": "Sort",
+  "@sortTooltip": {
+    "description": "The tooltip of the button that changes the order of a folder."
+  },
+  "fileNoPreview": "No preview for this kind of file.",
+  "previewTruncated": "Showing the first {size}.",
+  "@previewTruncated": {
+    "description": "Above a text preview cut at its start; size is how much shows.",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "1.0 MB"
+      }
+    }
+  },
+  "previewUnavailableOnPlatform": "Video can't play inside the app on this system. Open it with another app.",
+  "previewCannotPlay": "This file can't be played here. Open it with another app.",
+  "@previewCannotPlay": {
+    "description": "A video or an audio file the device cannot play (its format or codec), or cannot reach."
+  },
+  "actionOpenWith": "Open with…",
+  "actionFavorite": "Add to favorites",
+  "actionPlay": "Play",
+  "actionPause": "Pause",
+  "detailsPath": "Location",
+  "@detailsPath": {
+    "description": "Where the file is, as a path."
+  },
+  "detailsSize": "Size",
+  "detailsType": "Type",
+  "@detailsType": {
+    "description": "The file's MIME type."
+  },
+  "detailsModified": "Modified",
+  "detailsCreated": "Added",
+  "@detailsCreated": {
+    "description": "When the file came to the server."
+  },
+  "detailsVersion": "Version",
+  "detailsTags": "Tags",
+  "tagAddHint": "Add a tag",
+  "tagAiTooltip": "Applied by the AI",
+  "versionLabel": "Version {number}",
+  "@versionLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "versionCurrent": "Current",
+  "@versionCurrent": {
+    "description": "Marks the version the file has now."
+  },
+  "versionRestore": "Restore this version",
+  "trashEmpty": "The trash is empty.",
+  "actionRestore": "Restore",
+  "actionDeleteForever": "Delete forever",
+  "trashPurgeConfirm": "Delete \"{name}\" forever? This cannot be undone.",
+  "@trashPurgeConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "b.txt"
+      }
+    }
+  },
+  "transfersEmpty": "No transfers.",
+  "transferQueued": "Waiting",
+  "@transferQueued": {
+    "description": "A transfer waiting for its turn."
+  },
+  "transferPaused": "Paused",
+  "transferCompleted": "Done",
+  "@transferCompleted": {
+    "description": "A transfer that ended well."
+  },
+  "transferCanceled": "Canceled",
+  "transferFailed": "Failed: {reason}",
+  "@transferFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "no progress after several tries"
+      }
+    }
+  },
+  "transferProgress": "{done} of {total}",
+  "@transferProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String",
+        "example": "1.5 MB"
+      },
+      "total": {
+        "type": "String",
+        "example": "3.0 MB"
+      }
+    }
+  },
+  "transferStalled": "no progress after several tries",
+  "@transferStalled": {
+    "description": "Why a transfer failed; it follows 'Failed:'."
+  },
+  "transferTooLarge": "the file is larger than the server accepts",
+  "@transferTooLarge": {
+    "description": "Why a transfer failed; it follows 'Failed:'."
+  },
+  "actionResume": "Resume",
+  "transfersClear": "Clear finished",
+  "settingsTheme": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "settingsLanguage": "Language",
+  "languageSystem": "System",
+  "languageEnglish": "English",
+  "@languageEnglish": {
+    "description": "Always in English, the language's own name."
+  },
+  "languagePortuguese": "Português (Brasil)",
+  "@languagePortuguese": {
+    "description": "Always in Portuguese, the language's own name."
+  },
+  "settingsDownloads": "Downloaded files",
+  "settingsDownloadsUsage": "{used} of {limit}",
+  "@settingsDownloadsUsage": {
+    "placeholders": {
+      "used": {
+        "type": "String",
+        "example": "1.5 KB"
+      },
+      "limit": {
+        "type": "String",
+        "example": "1.0 GB"
+      }
+    }
+  },
+  "actionClear": "Clear",
+  "settingsServers": "Servers",
+  "settingsAddServer": "Add server",
+  "actionForget": "Forget",
+  "forgetServerConfirm": "Forget {name}? Its sign-in and the files saved from it leave this device.",
+  "@forgetServerConfirm": {
+    "description": "Asks before forgetting a server.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "nas.local"
+      }
+    }
+  },
+  "settingsSessions": "Sessions",
+  "sessionThisDevice": "This device",
+  "sessionRevoke": "End session",
+  "settingsAbout": "About",
+  "aboutVersions": "App {app} · Server {server}",
+  "@aboutVersions": {
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "0.1.0"
+      },
+      "server": {
+        "type": "String",
+        "example": "0.1.0"
+      }
+    }
+  },
+  "adminUserCreate": "New user",
+  "fieldRole": "Role",
+  "roleAdmin": "Administrator",
+  "roleUser": "User",
+  "userDisabled": "Disabled",
+  "userAccountActive": "Account enabled",
+  "fieldNewPassword": "New password",
+  "adminLastAdmin": "The server needs at least one active administrator.",
+  "adminEmailTaken": "This email is already in use.",
+  "aiOriginLocal": "AI: local",
+  "aiOriginLocalWith": "AI: local · {provider}",
+  "@aiOriginLocalWith": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "aiOriginExternalWith": "AI: external · {provider}",
+  "@aiOriginExternalWith": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "aiOriginMixed": "AI: local and external",
+  "aiOriginOff": "AI: off",
+  "aiOriginProviders": "{count} providers",
+  "@aiOriginProviders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiOriginTooltip": "Where the AI runs",
+  "aiStatusTitle": "Where the AI runs",
+  "aiStatusLocal": "Local",
+  "aiStatusExternal": "External",
+  "aiStatusAvailable": "Available",
+  "aiStatusProviderModel": "{provider} · {model}",
+  "@aiStatusProviderModel": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "aiStatusQueryUnderstanding": "Searches are sent to the text model so it can understand them.",
+  "aiStatusManage": "Manage AI",
+  "roleTitleChat": "Analysis and answers",
+  "roleTitleVision": "Images and video",
+  "roleTitleAsr": "Speech to text",
+  "roleTitleEmbed": "Semantic search",
+  "roleTitleRerank": "Result ranking",
+  "roleNounChat": "text",
+  "roleNounVision": "vision",
+  "roleNounAsr": "speech",
+  "roleNounEmbed": "embedding",
+  "roleNounRerank": "ranking",
+  "roleReasonNotConfigured": "Not set up",
+  "roleReasonConnectionDisabled": "Connection turned off",
+  "roleReasonExternalDenied": "This server does not allow external providers",
+  "roleReasonNeedsConfirmation": "An administrator must confirm the external provider",
+  "roleReasonConnectionDown": "Provider unreachable",
+  "roleReasonModelMissing": "The provider no longer offers the model",
+  "roleReasonModelFailing": "The model keeps failing",
+  "roleReasonProbePending": "Being tested",
+  "roleReasonProbeFailed": "Failed its capability test",
+  "roleReasonOther": "Unavailable",
+  "pipelineReady": "Ready",
+  "pipelineWaitingModel": "Waiting for the {role} model",
+  "@pipelineWaitingModel": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "pipelineNoModel": "No {role} model set up",
+  "@pipelineNoModel": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "pipelineWaitingBudget": "Today's AI budget is used up ({role})",
+  "@pipelineWaitingBudget": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "stageReasonUnparseable": "The file could not be read.",
+  "stageReasonTooLarge": "The file is too large to analyze.",
+  "stageReasonUnsupported": "This format is not analyzed.",
+  "stageReasonNoAudio": "There is no audio track.",
+  "stageReasonPromptTooLong": "Too long for the model.",
+  "stageReasonInvalidOutput": "The model gave an invalid answer.",
+  "stageReasonRetry": "It will be tried again.",
+  "stageReasonError": "Something went wrong.",
+  "stageReasonOther": "Reason: {code}",
+  "@stageReasonOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryFinance": "Finance",
+  "categoryLegal": "Legal",
+  "categoryIdentity": "Identity",
+  "categoryWork": "Work",
+  "categoryEducation": "Education",
+  "categoryHealth": "Health",
+  "categoryHome": "Home",
+  "categoryTravel": "Travel",
+  "categoryPersonal": "Personal",
+  "categoryMedia": "Media",
+  "categoryTech": "Technology",
+  "categoryReference": "Reference",
+  "categoryOther": "Other",
+  "sendsFileText": "the text of your files",
+  "sendsNotes": "your notes",
+  "sendsQuestionsWithPassages": "your questions in Ask, with the passages found",
+  "sendsImages": "images and scanned pages",
+  "sendsVideoFrames": "video frames",
+  "sendsAudio": "audio and voice notes",
+  "sendsPassages": "passages of your files",
+  "sendsQueries": "your searches",
+  "sendsCandidatePassages": "the passages your searches find",
+  "sendsOther": "other data",
+  "degradedRerank": "Results are in a simpler order: the ranking model is unavailable.",
+  "degradedEmbed": "Searching by words only: the semantic search model is unavailable.",
+  "degradedReindexing": "The index is being rebuilt; for now the search is by words only.",
+  "degradedDense": "Part of your files is not in the semantic index yet ({percent} done).",
+  "@degradedDense": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "degradedOther": "Search is running with reduced quality.",
+  "locatorPage": "p. {page}",
+  "@locatorPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "locatorNote": "your note",
+  "locatorCard": "name and summary",
+  "adminSectionAi": "AI",
+  "adminSectionUsage": "Usage and budgets",
+  "adminSectionQueue": "Queue",
+  "adminSectionIndex": "Search index",
+  "adminSectionTaxonomy": "Categories",
+  "fileTabInsights": "Insights",
+  "fileTabNotes": "Notes",
+  "notesCount": "{count, plural, =1{1 note} other{{count} notes}}",
+  "@notesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchTitle": "Search",
+  "askTitle": "Ask",
+  "aiSetupTitle": "Set up AI",
+  "insightsReanalyze": "Analyze again",
+  "insightsReanalyzeAll": "Process everything again",
+  "insightsReanalyzeAllConfirm": "This extracts, transcribes and describes the file again, using the AI again. Continue?",
+  "insightsReanalyzeStarted": "Analysis requested.",
+  "insightsNotAnalyzed": "This file has not been analyzed yet.",
+  "insightsTitle": "Title",
+  "insightsSummary": "Summary",
+  "insightsCategory": "Category",
+  "insightsDocType": "Type",
+  "insightsLanguage": "Language",
+  "insightsSensitivity": "Sensitive content",
+  "sensitivityPersonal": "Personal",
+  "sensitivityFinancial": "Financial",
+  "sensitivityHealth": "Health",
+  "sensitivityCredentials": "Credentials",
+  "insightsPeople": "People",
+  "insightsOrganizations": "Organizations",
+  "insightsPlaces": "Places",
+  "insightsProducts": "Products",
+  "insightsKeyDates": "Dates",
+  "insightsAmounts": "Amounts",
+  "insightsEditedByYou": "Edited by you",
+  "insightsEdit": "Edit",
+  "insightsByModel": "Analyzed by {model}",
+  "@insightsByModel": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestedNameTitle": "Suggested name",
+  "suggestedNameAccept": "Rename",
+  "suggestedNameDismiss": "Keep the current name",
+  "insightsTranscript": "Transcript",
+  "insightsExtractedText": "Extracted text",
+  "insightsShowText": "Show the extracted text",
+  "insightsPageHeader": "Page {page}",
+  "@insightsPageHeader": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsPageNeedsVision": "Page without text: the vision model describes it.",
+  "insightsTextTruncated": "The text was cut at the extraction limit.",
+  "similarTitle": "Similar files",
+  "similarNone": "No similar files yet.",
+  "errorUnknownCategory": "This category no longer exists.",
+  "errorFieldTooLong": "Too long to keep: shorten it and save again.",
+  "actionContinue": "Continue",
+  "notesEmpty": "No notes yet. Type one or record your voice.",
+  "notesTextHint": "Type a note…",
+  "notesSend": "Add note",
+  "notesRecord": "Record a voice note",
+  "notesStopAndSend": "Stop and send",
+  "notesDiscardRecording": "Discard",
+  "notesSending": "Sending the recording…",
+  "notesSendFailed": "The recording was not sent: {reason}",
+  "@notesSendFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "notesSendAgain": "Send again",
+  "notesMicDenied": "SFM can't use the microphone. Allow it in the system settings to record voice notes.",
+  "notesMicFailed": "The microphone did not start: {reason}",
+  "@notesMicFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "notesMaxReached": "The recording reached the maximum length ({duration}) and was stopped.",
+  "@notesMaxReached": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "notesTranscribing": "Transcribing…",
+  "notesNoTranscript": "No transcription: no speech model is set up. It will be transcribed when one is.",
+  "notesTranscriptFailed": "The transcription failed.",
+  "notesEditTranscript": "Correct the transcript",
+  "notesEdit": "Edit",
+  "notesDelete": "Delete",
+  "notesDeleteConfirm": "Delete this note?",
+  "notesVoiceLabel": "Voice note, {duration}",
+  "@notesVoiceLabel": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "errorEmptyNote": "Type something first.",
+  "errorNoteTooLong": "The note is too long.",
+  "errorRecordingTooLong": "The recording is longer than the server accepts.",
+  "errorAudioUnreadable": "The server could not read the recording.",
+  "errorAudioTooLarge": "The recording is larger than the server accepts.",
+  "searchAskInstead": "Ask your files",
+  "searchSearching": "Searching…",
+  "similarLooking": "Looking for similar files…",
+  "searchInferredTooltip": "Inferred from your search",
+  "searchRemoveFilter": "Remove filter",
+  "searchNoResults": "No files match.",
+  "searchMore": "Show more",
+  "searchIndexUnavailable": "Search is unavailable right now: the index does not answer.",
+  "searchStrictDegraded": "Search is unavailable: a search model is down and this server does not search in reduced mode.",
+  "searchNotConfigured": "This server does not offer search.",
+  "searchFiltersInvalid": "One of the filters is not valid.",
+  "kindArchives": "Archives",
+  "kindCode": "Code",
+  "kindData": "Data",
+  "kindOther": "Other",
+  "filterHasNotes": "With notes",
+  "filterFolder": "In a folder",
+  "filterDateRange": "{from} – {to}",
+  "@filterDateRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "filterDateFrom": "Since {from}",
+  "@filterDateFrom": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "filterDateTo": "Until {to}",
+  "@filterDateTo": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "askHint": "Ask a question about your files",
+  "askSubmit": "Ask",
+  "askStop": "Stop",
+  "askSearching": "Looking for passages in your files…",
+  "askSources": "Sources",
+  "askNoSources": "No passage in your files answers this question.",
+  "askIncomplete": "The answer stopped before the end: {reason}",
+  "@askIncomplete": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "askCanceled": "Stopped.",
+  "askCitationTooltip": "{file} · {place}",
+  "@askCitationTooltip": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "askInProgress": "Another question is still being answered. Wait a moment.",
+  "askChatNotConfigured": "Ask needs a text model. An administrator can set one up.",
+  "askChatUnavailable": "The text model is unavailable right now.",
+  "askContextTooSmall": "The text model's context is too small to answer.",
+  "askChatFailed": "The text model failed while answering.",
+  "askEmptyAnswer": "The text model gave an empty answer.",
+  "askQuestionTooLong": "The question is too long.",
+  "aiAdminSetup": "Set up with the assistant",
+  "aiRolesTitle": "Functions",
+  "aiRoleUnbound": "— not set up —",
+  "aiRoleTested": "Tested in {seconds} s",
+  "@aiRoleTested": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "aiRoleTestFailed": "Failed its test",
+  "aiRoleChange": "Choose model",
+  "aiRoleTest": "Test now",
+  "aiRoleUnbind": "Leave without a model",
+  "aiRoleUnbindConfirm": "Leave {role} without a model? Work that needs it will wait.",
+  "@aiRoleUnbindConfirm": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "aiRoleNoModels": "No registered model serves this function. Add a connection or register a model first.",
+  "aiProbePassed": "Test passed in {seconds} s",
+  "@aiProbePassed": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "aiProbeFailed": "Test failed: {error}",
+  "@aiProbeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectionsTitle": "Connections",
+  "aiConnectionAdd": "Add connection",
+  "aiConnectionLocal": "local",
+  "aiConnectionExternal": "external",
+  "aiConnectionModels": "{count, plural, =1{1 model} other{{count} models}}",
+  "@aiConnectionModels": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiConnectionDown": "Unreachable: {error}",
+  "@aiConnectionDown": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectionNeedsConfirmation": "External: confirm what it receives before using it.",
+  "aiConnectionConfirm": "Confirm",
+  "aiConnectionEdit": "Edit",
+  "aiConnectionBudgets": "Daily budgets",
+  "aiConnectionDiscover": "Find models",
+  "aiConnectionDelete": "Remove",
+  "aiConnectionDeleteConfirm": "Remove the connection {name} and its models?",
+  "@aiConnectionDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectionInUse": "A function uses a model of this connection. Choose another model first.",
+  "aiConnectionPreset": "Provider or runtime",
+  "aiConnectionUrl": "Address",
+  "aiConnectionKey": "API key",
+  "aiConnectionKeyKeep": "Leave empty to keep the stored key.",
+  "aiConnectionKeyRemove": "Remove the stored key",
+  "aiLocalCaveat": "Local means this server talks to a machine on your network. If that machine forwards to the cloud (a gateway, for example), SFM cannot tell.",
+  "aiModelsTitle": "Models",
+  "aiModelRegister": "Register a model",
+  "aiModelNameLabel": "Model name at the provider",
+  "aiModelAdd": "Add",
+  "aiModelAdded": "Added",
+  "aiModelMissing": "No longer listed by the provider",
+  "aiModelFailing": "Failing: {error}",
+  "@aiModelFailing": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "aiModelInUse": "A function uses this model. Choose another model first.",
+  "aiModelProfile": "Profile",
+  "aiProfileSource": "{value} (from {source})",
+  "@aiProfileSource": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "aiSourceCatalog": "catalog",
+  "aiSourceDiscovery": "provider",
+  "aiSourceProbe": "test",
+  "aiSourceManual": "administrator",
+  "aiDiscoveryUnsupported": "This provider does not list its models: type the name.",
+  "aiDiscoveryFailed": "The provider did not answer with its models.",
+  "aiPriceUnknown": "This function's daily budget is in US dollars, and the model has no price for it: set that budget in units, in the connection's Daily budgets.",
+  "aiQueryTitle": "Understand searches",
+  "aiQueryAuto": "Automatic",
+  "aiQueryOn": "On",
+  "aiQueryOff": "Off",
+  "aiQueryNowOn": "Now: on",
+  "aiQueryNowOff": "Now: off",
+  "aiQueryExplain": "Sends each search to the text model, which infers dates, types and categories. Automatic turns it on only while the text model is local.",
+  "aiQueryExternalWarning": "The text model is external: searches will leave your network.",
+  "aiExternalTitle": "Send data to {provider}?",
+  "@aiExternalTitle": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "aiExternalBody": "{provider} is outside your network. Once you confirm, it receives:",
+  "@aiExternalBody": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "aiExternalRoleSends": "{role}: {items}",
+  "@aiExternalRoleSends": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "aiExternalUnderstood": "I understand what will be sent",
+  "aiExternalBudgets": "Each function needs a daily budget, even if it is No limit.",
+  "budgetUnlimited": "No limit",
+  "budgetUnits": "Units",
+  "budgetCost": "Cost (US$)",
+  "budgetLimit": "Limit per day",
+  "aiEstimateTitle": "Confirm the work this starts",
+  "aiEstimateCalls": "{calls} calls",
+  "@aiEstimateCalls": {
+    "placeholders": {
+      "calls": {
+        "type": "int"
+      }
+    }
+  },
+  "aiEstimateTokens": "{units} tokens",
+  "@aiEstimateTokens": {
+    "placeholders": {
+      "units": {
+        "type": "String"
+      }
+    }
+  },
+  "aiEstimateAudio": "{units} seconds of audio",
+  "@aiEstimateAudio": {
+    "placeholders": {
+      "units": {
+        "type": "String"
+      }
+    }
+  },
+  "aiEstimateDocuments": "{units} documents",
+  "@aiEstimateDocuments": {
+    "placeholders": {
+      "units": {
+        "type": "String"
+      }
+    }
+  },
+  "aiEstimateCost": "About US$ {cost}",
+  "@aiEstimateCost": {
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "aiEstimateCostUnknown": "Cost unknown: the model's price is not known.",
+  "aiEstimateOverBudget": "This is more than today's budget allows; the rest waits until tomorrow.",
+  "aiEstimateStart": "Start",
+  "aiReanalyzeOffer": "The text model changed. Files analyzed before keep the old analysis until they are reanalyzed.",
+  "reanalyzeAction": "Reanalyze files",
+  "reanalyzeTitle": "{count, plural, =1{Reanalyze 1 file?} other{Reanalyze {count} files?}}",
+  "@reanalyzeTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reanalyzeCost": "{calls, plural, =1{1 call to the text model} other{{calls} calls to the text model}}, about {tokens} input tokens.",
+  "@reanalyzeCost": {
+    "placeholders": {
+      "calls": {
+        "type": "int"
+      },
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "reanalyzeExternal": "The text model is external: the content of these files will be sent to its provider.",
+  "reanalyzeKeepsCorrections": "Fields you corrected by hand stay as they are.",
+  "reanalyzeNothing": "No file matches: there is nothing to reanalyze.",
+  "reanalyzeQueued": "{count, plural, =1{Reanalysis queued for 1 file.} other{Reanalysis queued for {count} files.}}",
+  "@reanalyzeQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiBindProbeFailed": "The model failed the capability test: {error}",
+  "@aiBindProbeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "aiExternalDeniedError": "This server only allows local AI.",
+  "aiBudgetRequired": "Set a budget for every function of this provider.",
+  "usageRange7": "7 days",
+  "usageRange30": "30 days",
+  "usageBudgetsTitle": "Today's budgets",
+  "usageBudgetUsed": "{used} of {limit}",
+  "@usageBudgetUsed": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "usageBudgetUnlimited": "{used} · no limit",
+  "@usageBudgetUnlimited": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "usageBudgetExhausted": "Used up: background work waits until tomorrow.",
+  "usageRowsTitle": "Usage",
+  "usageRequests": "{count, plural, =1{1 request} other{{count} requests}}",
+  "@usageRequests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usageTokens": "{input} in · {output} out",
+  "@usageTokens": {
+    "placeholders": {
+      "input": {
+        "type": "String"
+      },
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "usageAudio": "{seconds} s of audio",
+  "@usageAudio": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "usageDocuments": "{count} documents",
+  "@usageDocuments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usageCost": "US$ {cost}",
+  "@usageCost": {
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "usageBackground": "background",
+  "usageInteractive": "interactive",
+  "usageEmpty": "No AI use in this period.",
+  "wizardStep": "Step {n} of 4",
+  "@wizardStep": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "wizardNext": "Next",
+  "wizardBack": "Back",
+  "wizardFinish": "Finish",
+  "wizardRecipeTitle": "Choose a recipe",
+  "recipeReferenceTitle": "Reference (local Qwen)",
+  "recipeReferenceBody": "Qwen3.8-27B for text and vision, Qwen3-Embedding-8B, Qwen3-Reranker-8B and Qwen3-ASR-1.7B, each on its own vLLM or llama.cpp server.",
+  "recipeSingleTitle": "Single machine",
+  "recipeSingleBody": "Ollama or LM Studio with a small vision model and an embedding model, ranking through chat, and a Whisper server for speech.",
+  "recipeCloudTitle": "Cloud only",
+  "recipeCloudBody": "One OpenRouter key serves the five functions. Or OpenAI, with ranking through chat.",
+  "recipeHybridTitle": "Hybrid",
+  "recipeHybridBody": "Embedding and ranking stay local; text, vision and speech go to the cloud. The index and the searches stay in your network.",
+  "recipeNoneTitle": "No AI",
+  "recipeNoneBody": "A plain file manager. Set up AI later and the server processes what is already stored.",
+  "recipeCustomTitle": "Custom",
+  "recipeCustomBody": "Add the connections you want and choose a model for each function.",
+  "recipeUnavailable": "This server has none of the providers of this recipe.",
+  "wizardSlotServes": "Serves: {roles}",
+  "@wizardSlotServes": {
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      }
+    }
+  },
+  "wizardConnect": "Connect",
+  "wizardConnected": "Connected",
+  "wizardSkip": "Skip",
+  "wizardModelHint": "Choose a model",
+  "wizardTypeModel": "Type the model name",
+  "wizardBind": "Turn on and test",
+  "wizardTesting": "Testing…",
+  "wizardReviewTitle": "Review",
+  "jobProbe": "File check",
+  "jobImport": "Import",
+  "jobExtractText": "Text extraction",
+  "jobTranscribe": "Transcription",
+  "jobDescribe": "Image and video description",
+  "jobAnalyze": "Analysis",
+  "jobChunk": "Passages",
+  "jobNoteTranscribe": "Voice note transcription",
+  "jobIndexBackfill": "Index vectors",
+  "jobReindex": "Reindex",
+  "queueCounts": "{queued} waiting · {running} running · {parked} on hold · {failed} failed · {done} done",
+  "@queueCounts": {
+    "placeholders": {
+      "queued": {
+        "type": "int"
+      },
+      "running": {
+        "type": "int"
+      },
+      "parked": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "queueOldest": "Oldest waiting job: {age}",
+  "@queueOldest": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "queueParkedTitle": "On hold",
+  "queueParkedJobs": "{count, plural, =1{1 job} other{{count} jobs}}",
+  "@queueParkedJobs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEmpty": "The queue is empty.",
+  "indexStateReady": "Ready",
+  "indexStateReindexing": "Rebuilding",
+  "indexStateBackfilling": "Filling in vectors",
+  "indexStateUnavailable": "Unavailable",
+  "indexCoverage": "Semantic coverage: {percent}",
+  "@indexCoverage": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "indexRequiredModel": "The embedding model changed: rebuild the index to use it.",
+  "indexRequiredCanary": "The embedding model answers differently from when the index was built: rebuild it.",
+  "indexRequiredCollections": "The index is missing from Qdrant (after a restore, for example): rebuild it.",
+  "indexTargetLine": "{state} · {model} · {dimension} dimensions · {quantization}",
+  "@indexTargetLine": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      },
+      "dimension": {
+        "type": "int"
+      },
+      "quantization": {
+        "type": "String"
+      }
+    }
+  },
+  "indexTargetSparse": "words only",
+  "indexTargetPoints": "{dense} of {points} with vectors · {lag} changes behind",
+  "@indexTargetPoints": {
+    "placeholders": {
+      "dense": {
+        "type": "int"
+      },
+      "points": {
+        "type": "int"
+      },
+      "lag": {
+        "type": "int"
+      }
+    }
+  },
+  "indexTargetActive": "active",
+  "indexTargetBuilding": "building",
+  "indexTargetRetiring": "retiring",
+  "indexQuantization": "Vector compression",
+  "quantizationScalar": "Scalar (recommended)",
+  "quantizationBinary": "Binary (smaller, less precise)",
+  "quantizationNone": "None",
+  "indexReindex": "Rebuild the index",
+  "indexReindexBody": "Builds a new index from the database and switches to it when it is complete. Search keeps working meanwhile.",
+  "indexReindexStarted": "Rebuild requested. It starts within seconds.",
+  "indexReindexRunning": "A rebuild is already running.",
+  "taxonomyHelp": "The AI picks one of these categories for each file. Keys never change; labels are for keys the apps do not translate.",
+  "taxonomyKey": "Key",
+  "taxonomyKeyHint": "lowercase, for example pets",
+  "taxonomyLabel": "Label",
+  "taxonomyDescription": "Description for the AI",
+  "taxonomyTranslatedAs": "Shown as {label} in this app",
+  "@taxonomyTranslatedAs": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "taxonomyAdd": "Add category",
+  "taxonomyMoveUp": "Move up",
+  "taxonomyRemove": "Remove category",
+  "taxonomySaved": "Categories saved.",
+  "taxonomyInvalid": "Each key must be unique, start with a letter and use only a–z, 0–9 and _, and every category needs a label.",
+  "taxonomyReanalyzeHelp": "Files analyzed before keep their category until they are reanalyzed."
+}

@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# Network mode "http": plain HTTP, for a private network or a VPN. No TLS and no outbound calls.
+{
+	admin off
+	persist_config off
+	auto_https off
+	servers {
+		trusted_proxies static {$SFM_PROXY_TRUSTED_PROXIES:127.0.0.1/32}
+		trusted_proxies_strict
+	}
+}
+
+import common.caddy
+import sfm_health
+
+http://:80 {
+	import sfm_upstream
+}

@@ -1,0 +1,16 @@
+{{! Copied from openapi-generator 7.27.0 (Apache-2.0), dart/libraries/dio/serialization/json_serializable/dart_constructor.mustache.
+    One change, outside the useOptional branch: an enum field gets no default. The generator writes
+    const XEnum._(value), which only a built_value class has; json_serializable makes a Dart enum. The
+    field stays null, toJson leaves it out, and the server applies the default the contract documents;
+    a required enum field with a default is required. }}
+  /// Returns a new [{{{classname}}}] instance.
+  {{{classname}}}({
+  {{#vars}}
+
+    {{!
+        A field is required in Dart when it is
+        required && !defaultValue in OAS
+    }}
+    {{^required}}{{#useOptional}}this.{{{name}}}{{#defaultValue}} = const Optional.present({{#isEnum}}{{^isContainer}}const {{{enumName}}}._({{/isContainer}}{{/isEnum}}{{{defaultValue}}}{{#isEnum}}{{^isContainer}}){{/isContainer}}{{/isEnum}}){{/defaultValue}}{{^defaultValue}} = const Optional.absent(){{/defaultValue}},{{/useOptional}}{{/required}}{{^required}}{{^useOptional}} this.{{{name}}}{{#defaultValue}}{{^isEnum}} = {{{defaultValue}}}{{/isEnum}}{{/defaultValue}},{{/useOptional}}{{/required}}{{#required}}{{^defaultValue}}required {{/defaultValue}}{{#defaultValue}}{{#isEnum}}required {{/isEnum}}{{/defaultValue}}{{/required}}{{#required}} this.{{{name}}}{{#defaultValue}}{{^isEnum}} = {{{defaultValue}}}{{/isEnum}}{{/defaultValue}},{{/required}}
+  {{/vars}}
+  });

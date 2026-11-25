@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+- { family: qwen3-reranker-0.6b, match: [qwen3-reranker-0.6b], roles: [rerank] }
+- { family: qwen3-reranker-4b, match: [qwen3-reranker-4b], roles: [rerank] }
+- { family: qwen3-reranker-8b, match: [qwen3-reranker-8b], roles: [rerank] }
+- { family: bge-reranker-v2-m3, match: [bge-reranker-v2-m3], roles: [rerank] }
+- { family: cohere-rerank, match: [rerank-v3.5, rerank-v5.0], roles: [rerank] }

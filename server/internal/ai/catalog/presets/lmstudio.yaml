@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: lmstudio
+name: LM Studio
+tier: 1
+kind: local
+base_url: http://localhost:1234/v1
+auth: none
+notes: Models load on the first request; the context length is the one each model was loaded with.
+roles: { chat: openai, vision: openai, embed: openai, rerank: rerank-llm }
+discovery: lmstudio
+load_on_demand: true
+cold_start_seconds: 300
+settings:
+  health: { path: /models, lists: true }
+  chat:
+    structured_output: json_schema

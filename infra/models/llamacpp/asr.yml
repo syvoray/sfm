@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# asr on llama.cpp: an audio model (GGUF plus audio projector) behind
+# /v1/audio/transcriptions. Pick the GPU backend with --profile cuda, rocm or vulkan.
+# Every value comes from the host file (hosts/<alias>.env).
+name: sfm-asr
+
+x-llamacpp: &llamacpp
+  container_name: sfm-asr
+  restart: unless-stopped
+  ports:
+    - "${SFM_BIND:-0.0.0.0}:${SFM_ASR_PORT:-8003}:8080"
+  volumes:
+    - "${SFM_MODELS_DIR:?set SFM_MODELS_DIR in the host file}:/models:ro"
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/health"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 30m
+  command: >-
+    --model /models/${SFM_ASR_MODEL:?set SFM_ASR_MODEL in the host file}
+    --mmproj /models/${SFM_ASR_MMPROJ:?set SFM_ASR_MMPROJ in the host file}
+    --alias ${SFM_ASR_NAME:?set SFM_ASR_NAME in the host file}
+    --ctx-size ${SFM_ASR_CTX:-8192}
+    --n-gpu-layers all
+    --no-webui
+    ${SFM_ASR_EXTRA_ARGS:-}
+
+services:
+  cuda:
+    <<: *llamacpp
+    profiles: [cuda]
+    image: ${SFM_LLAMACPP_IMAGE_CUDA:-ghcr.io/ggml-org/llama.cpp:server-cuda-b12627}
+    gpus: all
+    environment:
+      CUDA_VISIBLE_DEVICES: "${SFM_ASR_GPUS:-0}"
+
+  rocm:
+    <<: *llamacpp
+    profiles: [rocm]
+    image: ${SFM_LLAMACPP_IMAGE_ROCM:-ghcr.io/ggml-org/llama.cpp:server-rocm-b12627}
+    devices: [/dev/kfd, /dev/dri]
+    group_add: ["${SFM_VIDEO_GID:-video}", "${SFM_RENDER_GID:-render}"]
+    security_opt: [seccomp=unconfined]
+    environment:
+      HIP_VISIBLE_DEVICES: "${SFM_ASR_GPUS:-0}"
+
+  vulkan:
+    <<: *llamacpp
+    profiles: [vulkan]
+    image: ${SFM_LLAMACPP_IMAGE_VULKAN:-ghcr.io/ggml-org/llama.cpp:server-vulkan-b12627}
+    devices: [/dev/dri]
+    group_add: ["${SFM_VIDEO_GID:-video}", "${SFM_RENDER_GID:-render}"]
+    environment:
+      GGML_VK_VISIBLE_DEVICES: "${SFM_ASR_GPUS:-0}"

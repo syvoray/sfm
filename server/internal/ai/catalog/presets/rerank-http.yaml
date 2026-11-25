@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: rerank-http
+name: Rerank HTTP
+tier: 0
+kind: local
+base_url: ""
+auth: bearer
+notes: Any rerank route in the Cohere/Jina shape; set rerank.path and the field names in the connection options when they differ.
+roles: { rerank: rerank-http }
+discovery: none

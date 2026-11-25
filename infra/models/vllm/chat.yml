@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# chat and vision on vLLM. Pick the GPU vendor with --profile nvidia, amd or intel.
+# Every value comes from the host file (hosts/<alias>.env); see hosts/example.env.
+name: sfm-chat
+
+x-vllm: &vllm
+  container_name: sfm-chat
+  restart: unless-stopped
+  ipc: host
+  ports:
+    - "${SFM_BIND:-0.0.0.0}:${SFM_CHAT_PORT:-8000}:8000"
+  volumes:
+    - "${SFM_MODELS_DIR:?set SFM_MODELS_DIR in the host file}:/models:ro"
+    - cache:/root/.cache
+  healthcheck:
+    test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 30m
+  command: >-
+    /models/${SFM_CHAT_MODEL:?set SFM_CHAT_MODEL in the host file}
+    --served-model-name ${SFM_CHAT_NAME:?set SFM_CHAT_NAME in the host file}
+    --host 0.0.0.0 --port 8000
+    --tensor-parallel-size ${SFM_CHAT_TP:-1}
+    --gpu-memory-utilization ${SFM_CHAT_GPU_MEMORY:-0.90}
+    --max-model-len ${SFM_CHAT_CTX:-32768}
+    --reasoning-parser qwen3
+    --limit-mm-per-prompt '{"image": ${SFM_CHAT_MAX_IMAGES:-8}, "video": 0}'
+    --mm-encoder-tp-mode data
+    ${SFM_CHAT_QUANTIZATION:+--quantization ${SFM_CHAT_QUANTIZATION}}
+    ${SFM_CHAT_EXTRA_ARGS:-}
+
+x-env: &env
+  HF_HUB_OFFLINE: "1"
+  VLLM_NO_USAGE_STATS: "1"
+  DO_NOT_TRACK: "1"
+
+services:
+  nvidia:
+    <<: *vllm
+    profiles: [nvidia]
+    image: ${SFM_VLLM_IMAGE_NVIDIA:-vllm/vllm-openai:v0.34.0}
+    entrypoint: ["vllm", "serve"]
+    gpus: all
+    environment:
+      <<: *env
+      CUDA_VISIBLE_DEVICES: "${SFM_CHAT_GPUS:-0}"
+
+  amd:
+    <<: *vllm
+    profiles: [amd]
+    image: ${SFM_VLLM_IMAGE_AMD:-vllm/vllm-openai-rocm:v0.34.0}
+    entrypoint: ["vllm", "serve"]
+    devices: [/dev/kfd, /dev/dri]
+    group_add: ["${SFM_VIDEO_GID:-video}", "${SFM_RENDER_GID:-render}"]
+    cap_add: [SYS_PTRACE]
+    security_opt: [seccomp=unconfined]
+    environment:
+      <<: *env
+      HIP_VISIBLE_DEVICES: "${SFM_CHAT_GPUS:-0}"
+
+  intel:
+    <<: *vllm
+    profiles: [intel]
+    image: ${SFM_VLLM_IMAGE_INTEL:-vllm/vllm-openai-xpu:v0.34.0}
+    privileged: true
+    devices: ["/dev/dri:/dev/dri"]
+    volumes:
+      - "${SFM_MODELS_DIR:?set SFM_MODELS_DIR in the host file}:/models:ro"
+      - cache:/root/.cache
+      - /dev/dri/by-path:/dev/dri/by-path
+    environment:
+      <<: *env
+      ZE_AFFINITY_MASK: "${SFM_CHAT_GPUS:-0}"
+
+volumes:
+  cache:

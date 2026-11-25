@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+name: sfm_workspace
+description: Dart workspace of the SFM apps. Not a package.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - shared/sfm_api
+  - shared/sfm_core
+  - shared/sfm_ui
+  - shared/sfm_app
+  - shared/sfm_platform
+  - android
+  - ios
+  - macos
+  - windows
+  - linux

@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+name: sfm_ui
+description: Design system of the SFM apps. Tokens, themes and components; no text of its own.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # package:sfm_ui/testing.dart (golden comparator and reference fonts) is shared with sfm_app's tests.
+  flutter_test:
+    sdk: flutter
+  material_ui: 1.11.1
+  path: 1.9.1
+
+dev_dependencies:
+  flutter_lints: 6.0.0
+
+flutter:
+  uses-material-design: true

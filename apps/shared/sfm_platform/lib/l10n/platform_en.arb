@@ -1,0 +1,17 @@
+{
+  "@@locale": "en",
+  "notificationChannelName": "SFM",
+  "@notificationChannelName": {"description": "Name of the Android notification channel for SFM messages."},
+  "notificationChannelDescription": "Finished and failed transfers and other messages from SFM.",
+  "@notificationChannelDescription": {"description": "Description of the Android notification channel."},
+  "notificationOpen": "Open",
+  "@notificationOpen": {"description": "Default action of a notification on Linux."},
+  "transferUploading": "Uploading {name}",
+  "@transferUploading": {"description": "Shown while a file is sent; name is the file name.", "placeholders": {"name": {"type": "String"}}},
+  "transferDownloading": "Downloading {name}",
+  "@transferDownloading": {"description": "Shown while a file is received.", "placeholders": {"name": {"type": "String"}}},
+  "transferFinished": "{name} finished",
+  "@transferFinished": {"description": "A transfer ended well.", "placeholders": {"name": {"type": "String"}}},
+  "transferFailed": "{name} failed",
+  "@transferFailed": {"description": "A transfer ended with an error.", "placeholders": {"name": {"type": "String"}}}
+}

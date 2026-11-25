@@ -1,0 +1,348 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# Production stack of SFM (docs/hosting/install.md). Start it with infra/scripts/prod.sh up;
+# plain "docker compose" in this directory works too, and reads ./.env.
+#
+# - Only the proxy publishes ports to the network; metrics are published on 127.0.0.1 only.
+# - "backend" and "extract" are internal networks: PostgreSQL, Qdrant and Tika cannot reach
+#   anything outside this stack. The server and the worker also join "edge", because they call
+#   the AI endpoints you configure, and your own Qdrant if you use one.
+# - Only the proxy talks to the server over "edge", so the server believes X-Forwarded-For from
+#   that network's address range (SFM_EDGE_SUBNET) and from nowhere else.
+# - Every service waits for "preflight", which refuses missing or default secrets.
+name: sfm-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-service: &service
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging: *logging
+
+x-after-preflight: &after-preflight
+  preflight:
+    condition: service_completed_successfully
+
+x-sfm: &sfm
+  <<: *service
+  image: ${SFM_IMAGE:-ghcr.io/syvoray/sfm-server}:${SFM_VERSION:?set SFM_VERSION in .env to a release such as 1.0.0}
+  init: true
+  cap_drop: [ALL]
+  stop_grace_period: 30s
+  volumes:
+    - data:/var/lib/sfm
+    - ./config:/etc/sfm:ro
+    # Collections for "sfm admin import /import/<folder>", read-only: an import never changes its source.
+    - ${SFM_IMPORT_DIR:-./import}:/import:ro
+  networks: [backend, extract, edge]
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  # The variables an AI bootstrap file names (docs/ai/bootstrap.md). The settings below win over it.
+  env_file:
+    - path: ./config/ai.env
+      required: false
+  environment:
+    SFM_HTTP_ADDR: ":8080"
+    SFM_METRICS_ADDR: ":9090"
+    SFM_LOG_FORMAT: json
+    SFM_DATABASE_URL: postgres://sfm:${SFM_POSTGRES_PASSWORD:-}@postgres:5432/sfm?sslmode=disable
+    SFM_SECRET_KEY: ${SFM_SECRET_KEY:-}
+    SFM_DATA_DIR: /var/lib/sfm
+    SFM_TRUSTED_PROXIES: ${SFM_EDGE_SUBNET:-172.31.255.0/24}
+    SFM_TIKA_URL: http://tika:9998
+    SFM_QDRANT_URL: ${SFM_QDRANT_URL:-qdrant:6334}
+    SFM_QDRANT_API_KEY: ${SFM_QDRANT_API_KEY:-}
+    SFM_QDRANT_TLS: ${SFM_QDRANT_TLS:-false}
+    SFM_QDRANT_PREFIX: ${SFM_QDRANT_PREFIX:-sfm}
+    SFM_AI_EXTERNAL: ${SFM_AI_EXTERNAL:-allow}
+    # Passed through only when set in .env; otherwise the server's own default applies.
+    SFM_LOG_LEVEL:
+    SFM_DB_CONNECT_TIMEOUT:
+    SFM_AUTO_MIGRATE:
+    SFM_SHUTDOWN_TIMEOUT:
+    SFM_MAX_UPLOAD_BYTES:
+    SFM_ACCESS_TOKEN_TTL:
+    SFM_REFRESH_TOKEN_TTL:
+    SFM_CONTENT_URL_TTL:
+    SFM_UPLOAD_TTL:
+    SFM_TRASH_RETENTION:
+    SFM_VERSION_KEEP:
+    SFM_PROBE_CONCURRENCY:
+    SFM_TOOL_TIMEOUT:
+    SFM_TOOL_MEMORY_MB:
+    SFM_AI_LOCAL_HOSTS:
+    SFM_AI_BOOTSTRAP_FILE:
+    SFM_AI_HEALTH_INTERVAL:
+    SFM_VISION_MAX_PDF_PAGES:
+    SFM_MEDIA_MAX_ANALYZED:
+    SFM_NOTE_MAX_DURATION:
+    SFM_SEARCH_STRICT:
+    SFM_SEARCH_RERANK_CANDIDATES:
+    SFM_EMBED_DIMENSIONS:
+
+x-proxy: &proxy
+  <<: *service
+  image: caddy:2.11.9-alpine
+  networks: [edge]
+  depends_on:
+    <<: *after-preflight
+    server:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2020/"]
+    interval: 10s
+    timeout: 3s
+    retries: 3
+  deploy:
+    resources:
+      limits:
+        memory: 256m
+        pids: 256
+
+services:
+  preflight:
+    image: postgres:18
+    restart: "no"
+    network_mode: none
+    read_only: true
+    entrypoint: ["bash", "/opt/sfm/prod-check.sh"]
+    environment:
+      COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
+      SFM_VERSION: ${SFM_VERSION:-}
+      SFM_POSTGRES_PASSWORD: ${SFM_POSTGRES_PASSWORD:-}
+      SFM_SECRET_KEY: ${SFM_SECRET_KEY:-}
+      SFM_DOMAIN: ${SFM_DOMAIN:-}
+      SFM_ACME_EMAIL: ${SFM_ACME_EMAIL:-}
+      SFM_HTTP_PORT: ${SFM_HTTP_PORT:-80}
+      SFM_HTTPS_PORT: ${SFM_HTTPS_PORT:-443}
+      SFM_QDRANT_URL: ${SFM_QDRANT_URL:-}
+      SFM_QDRANT_API_KEY: ${SFM_QDRANT_API_KEY:-}
+      SFM_QDRANT_PREFIX: ${SFM_QDRANT_PREFIX:-sfm}
+    volumes:
+      - ../../scripts/prod-check.sh:/opt/sfm/prod-check.sh:ro
+      - ../../scripts/lib.sh:/opt/sfm/lib.sh:ro
+      - type: bind
+        source: ${SFM_TLS_CERT_FILE:-/dev/null}
+        target: /certs/cert.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SFM_TLS_KEY_FILE:-/dev/null}
+        target: /certs/key.pem
+        read_only: true
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "2"
+
+  postgres:
+    <<: *service
+    image: postgres:18
+    environment:
+      POSTGRES_USER: sfm
+      POSTGRES_DB: sfm
+      POSTGRES_PASSWORD: ${SFM_POSTGRES_PASSWORD:-}
+    volumes:
+      # PostgreSQL 18 images keep data under /var/lib/postgresql/18, so the volume mounts here.
+      - pgdata:/var/lib/postgresql
+    networks: [backend]
+    shm_size: 256mb
+    stop_grace_period: 1m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sfm -d sfm"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on: *after-preflight
+    deploy:
+      resources:
+        limits:
+          memory: ${SFM_MEM_POSTGRES:-2g}
+          pids: 512
+
+  qdrant:
+    <<: *service
+    profiles: [qdrant]
+    image: qdrant/qdrant:v1.19.2
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - qdrant:/qdrant/storage
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on: *after-preflight
+    deploy:
+      resources:
+        limits:
+          memory: ${SFM_MEM_QDRANT:-4g}
+          pids: 512
+
+  tika:
+    <<: *service
+    image: apache/tika:4.2.0-2
+    networks: [extract]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/9998'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on: *after-preflight
+    deploy:
+      resources:
+        limits:
+          memory: ${SFM_MEM_TIKA:-2g}
+          cpus: "2"
+          pids: 512
+
+  server:
+    <<: *sfm
+    ports:
+      - "127.0.0.1:${SFM_METRICS_PORT:-9090}:9090"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/sfm", "healthcheck"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+    depends_on:
+      <<: *after-preflight
+      postgres:
+        condition: service_healthy
+      tika:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+        required: false
+    deploy:
+      resources:
+        limits:
+          memory: ${SFM_MEM_SERVER:-1g}
+          pids: 512
+
+  worker:
+    <<: *sfm
+    command: ["worker"]
+    ports:
+      - "127.0.0.1:${SFM_WORKER_METRICS_PORT:-9091}:9090"
+    healthcheck:
+      # The worker answers /healthz on its metrics listener (SFM_METRICS_ADDR), not on SFM_HTTP_ADDR.
+      test: ["CMD", "/usr/local/bin/sfm", "healthcheck", "--metrics"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+    depends_on:
+      <<: *after-preflight
+      server:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: ${SFM_MEM_WORKER:-4g}
+          pids: 1024
+
+  proxy-http:
+    <<: *proxy
+    profiles: [http]
+    command: ["caddy", "run", "--config", "/etc/caddy/http.Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      SFM_PROXY_TRUSTED_PROXIES:
+    ports:
+      - "${SFM_BIND_ADDR:-0.0.0.0}:${SFM_HTTP_PORT:-80}:80"
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  proxy-tls-provided:
+    <<: *proxy
+    profiles: [tls-provided]
+    command: ["caddy", "run", "--config", "/etc/caddy/tls-provided.Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      SFM_DOMAIN: ${SFM_DOMAIN:-}
+      SFM_PROXY_TRUSTED_PROXIES:
+    ports:
+      - "${SFM_BIND_ADDR:-0.0.0.0}:${SFM_HTTP_PORT:-80}:80"
+      - "${SFM_BIND_ADDR:-0.0.0.0}:${SFM_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - type: bind
+        source: ${SFM_TLS_CERT_FILE:-/dev/null}
+        target: /certs/cert.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SFM_TLS_KEY_FILE:-/dev/null}
+        target: /certs/key.pem
+        read_only: true
+        bind:
+          create_host_path: false
+
+  proxy-tls-auto:
+    <<: *proxy
+    profiles: [tls-auto]
+    command: ["caddy", "run", "--config", "/etc/caddy/tls-auto.Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      SFM_DOMAIN: ${SFM_DOMAIN:-}
+      SFM_ACME_EMAIL: ${SFM_ACME_EMAIL:-}
+      SFM_ACME_CA:
+      SFM_PROXY_TRUSTED_PROXIES:
+    ports:
+      - "${SFM_BIND_ADDR:-0.0.0.0}:${SFM_HTTP_PORT:-80}:80"
+      - "${SFM_BIND_ADDR:-0.0.0.0}:${SFM_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Not started by "up": backup.sh and restore.sh run it to read and write the data volume.
+  data-tool:
+    profiles: [tools]
+    image: ${SFM_IMAGE:-ghcr.io/syvoray/sfm-server}:${SFM_VERSION:?set SFM_VERSION in .env to a release such as 1.0.0}
+    entrypoint: ["/usr/bin/env"]
+    depends_on: *after-preflight
+    command: ["true"]
+    restart: "no"
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      disable: true
+    volumes:
+      - data:/var/lib/sfm
+    logging: *logging
+
+volumes:
+  pgdata:
+  data:
+  qdrant:
+  caddy_data:
+  caddy_config:
+
+networks:
+  backend:
+    internal: true
+  extract:
+    internal: true
+  edge:
+    ipam:
+      config:
+        - subnet: ${SFM_EDGE_SUBNET:-172.31.255.0/24}

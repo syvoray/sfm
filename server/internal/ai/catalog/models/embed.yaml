@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+- family: qwen3-embedding-0.6b
+  match: [qwen3-embedding-0.6b]
+  roles: [embed]
+  profile:
+    embed: { dimension: 1024, max_input_tokens: 32768, matryoshka: true, min_dimension: 32, query_format: "Instruct: {task}\nQuery:{text}", document_format: "{text}" }
+- family: qwen3-embedding-4b
+  match: [qwen3-embedding-4b]
+  roles: [embed]
+  profile:
+    embed: { dimension: 2560, max_input_tokens: 32768, matryoshka: true, min_dimension: 32, query_format: "Instruct: {task}\nQuery:{text}", document_format: "{text}" }
+- family: qwen3-embedding-8b
+  match: [qwen3-embedding-8b]
+  roles: [embed]
+  profile:
+    embed: { dimension: 4096, max_input_tokens: 32768, matryoshka: true, min_dimension: 32, query_format: "Instruct: {task}\nQuery:{text}", document_format: "{text}" }
+- family: text-embedding-3-small
+  match: [text-embedding-3-small]
+  roles: [embed]
+  profile:
+    embed: { dimension: 1536, max_input_tokens: 8192, matryoshka: true }
+- family: text-embedding-3-large
+  match: [text-embedding-3-large]
+  roles: [embed]
+  profile:
+    embed: { dimension: 3072, max_input_tokens: 8192, matryoshka: true }
+- family: nomic-embed-text
+  match: [nomic-embed-text]
+  roles: [embed]
+  profile:
+    embed: { dimension: 768, max_input_tokens: 8192, matryoshka: true, min_dimension: 64, query_format: "search_query: {text}", document_format: "search_document: {text}" }
+# A different model; listed without a profile so that it never inherits the one above.
+- family: nomic-embed-text-v2
+  match: [nomic-embed-text-v2]
+  roles: [embed]
+- family: bge-m3
+  match: [bge-m3]
+  roles: [embed]
+  profile:
+    embed: { dimension: 1024, max_input_tokens: 8192 }
+- family: multilingual-e5-large-instruct
+  match: [multilingual-e5-large-instruct]
+  roles: [embed]
+  profile:
+    embed: { dimension: 1024, max_input_tokens: 512, query_format: "Instruct: {task}\nQuery: {text}", document_format: "{text}" }

@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+- family: qwen3.8-27b
+  match: [qwen3.8-27b]
+  roles: [chat, vision]
+  profile:
+    chat: { context_tokens: 262144, images: true }

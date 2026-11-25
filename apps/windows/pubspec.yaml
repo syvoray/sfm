@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+name: sfm_windows
+description: SFM for Windows.
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sfm_app:
+    path: ../shared/sfm_app
+  sfm_core:
+    path: ../shared/sfm_core
+  sfm_platform:
+    path: ../shared/sfm_platform
+  # P08's video_player has no Windows implementation; this one (BSD-3-Clause, the system's Media
+  # Foundation) registers itself as a direct dependency of the app.
+  video_player_win: 3.3.2
+
+dev_dependencies:
+  flutter_driver:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  path: 1.9.1
+  file_selector_platform_interface: 2.7.0
+  flutter_lints: 6.0.0
+  msix: 3.18.0
+
+flutter:
+  uses-material-design: true
+
+# privateNetworkClientServer lets the packaged app reach an SFM server on the local network.
+msix_config:
+  display_name: SFM
+  publisher_display_name: Syvoray File Master Authors
+  identity_name: com.syvoray.sfm
+  logo_path: windows/runner/resources/app_icon.ico
+  capabilities: internetClient,privateNetworkClientServer,microphone
+  languages: en-us,pt-br
+  toast_activator:
+    clsid: 378F1DF2-FB40-4F27-8204-87D7EEA9245B
+    arguments: "-ToastActivated"
+    display_name: SFM
+  build_windows: false
+  sign_msix: false
+  install_certificate: false

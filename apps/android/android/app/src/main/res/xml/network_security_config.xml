@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 The Syvoray File Master Authors -->
+<!-- SFM servers often run on a home network over plain HTTP. The app decides which addresses are
+     local and warns before using HTTP; the platform must not block those connections. HTTPS trusts
+     only the system's certificate authorities. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

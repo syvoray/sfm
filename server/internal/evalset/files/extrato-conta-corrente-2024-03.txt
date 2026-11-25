@@ -1,0 +1,9 @@
+BANCO EXEMPLO S.A. - Extrato de conta corrente
+Agência 0001 - Conta 12345-6 - Titular: Ana Souza
+Período: 01/03/2024 a 31/03/2024
+
+01/03  Saldo anterior                      4.210,55
+05/03  PIX recebido - Salário            + 8.300,00
+10/03  Pagamento boleto - Aluguel        - 2.500,00
+15/03  Cartão de crédito - Fatura        - 1.874,32
+31/03  Saldo final                         8.136,23

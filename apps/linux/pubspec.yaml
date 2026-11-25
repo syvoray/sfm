@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+name: sfm_linux
+description: SFM for Linux.
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sfm_app:
+    path: ../shared/sfm_app
+  sfm_core:
+    path: ../shared/sfm_core
+  sfm_platform:
+    path: ../shared/sfm_platform
+
+dev_dependencies:
+  flutter_driver:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  path: 1.9.1
+  file_selector_platform_interface: 2.7.0
+  flutter_lints: 6.0.0
+
+flutter:
+  uses-material-design: true

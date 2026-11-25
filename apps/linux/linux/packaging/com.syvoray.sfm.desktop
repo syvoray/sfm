@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+[Desktop Entry]
+Type=Application
+Name=SFM
+GenericName=File manager
+GenericName[pt_BR]=Gerenciador de arquivos
+Comment=Self-hosted file manager that understands your files
+Comment[pt_BR]=Gerenciador de arquivos auto-hospedado que entende seus arquivos
+Exec=sfm
+Icon=com.syvoray.sfm
+Terminal=false
+Categories=Utility;FileTools;
+StartupWMClass=com.syvoray.sfm

@@ -1,0 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The Syvoray File Master Authors */
+"NSMicrophoneUsageDescription" = "SFM records voice notes about your files.";
+"NSLocalNetworkUsageDescription" = "SFM connects to your SFM server on this network.";

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: gemini
+name: Google Gemini
+tier: 2
+kind: cloud
+base_url: https://generativelanguage.googleapis.com/v1beta/openai
+auth: bearer
+roles: { chat: openai, vision: openai, embed: openai, asr: asr-chat, rerank: rerank-llm }
+discovery: openai
+settings:
+  health: { path: /models, lists: true }
+  chat:
+    reasoning:
+      "off": { reasoning_effort: low }
+      low: { reasoning_effort: low }
+      medium: { reasoning_effort: medium }
+      high: { reasoning_effort: high }

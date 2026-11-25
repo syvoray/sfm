@@ -1,0 +1,127 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+name: sfm
+
+# The server and the worker run the same image with the same settings.
+x-sfm-build: &sfm-build
+  context: ../../server
+  args:
+    VERSION: ${SFM_VERSION:-dev}
+    COMMIT: ${SFM_COMMIT:-unknown}
+
+x-sfm-env: &sfm-env
+  SFM_DATABASE_URL: postgres://sfm:${SFM_POSTGRES_PASSWORD}@postgres:5432/sfm?sslmode=disable
+  SFM_HTTP_ADDR: ":8080"
+  SFM_METRICS_ADDR: ":9090"
+  SFM_SECRET_KEY: ${SFM_SECRET_KEY:?set SFM_SECRET_KEY}
+  SFM_DATA_DIR: /var/lib/sfm
+  SFM_TIKA_URL: http://tika:9998
+  # Empty (the default) when Qdrant runs without an API key; the qdrant service gets the same value.
+  SFM_QDRANT_API_KEY: ${SFM_QDRANT_API_KEY:-}
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: sfm
+      POSTGRES_DB: sfm
+      POSTGRES_PASSWORD: ${SFM_POSTGRES_PASSWORD:?set SFM_POSTGRES_PASSWORD}
+    volumes:
+      # PostgreSQL 18 images keep data under /var/lib/postgresql/18, so the volume mounts here.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sfm -d sfm"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Text and metadata of office documents, HTML and the rest (P05). It reads untrusted files: an
+  # internal network with no way out, shared with the worker alone (the server never calls it), and
+  # bounded memory, CPU and processes.
+  tika:
+    image: apache/tika:4.2.0-2
+    restart: unless-stopped
+    networks: [tika]
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+
+  # The search index (P06). It is always rebuilt from Postgres, so backups need only Postgres. An
+  # internal network with no way out, shared with the server and the worker alone; no port reaches
+  # the host. Bounded processes (its thread pools grow with the host's CPUs), but not memory: the
+  # quantized vectors stay in RAM and grow with the index (int8 at 4096 dimensions is about 12 GB
+  # for 3 million passages), so a fixed cap would stop it as the library grows. With
+  # SFM_QDRANT_API_KEY set in .env it requires that key, which the server and the worker send; empty,
+  # Qdrant warns at start that it runs without one. The image has no curl, hence no healthcheck: the
+  # server and the worker wait for it on their own.
+  qdrant:
+    image: qdrant/qdrant:v1.19.2
+    restart: unless-stopped
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+      QDRANT__SERVICE__API_KEY: ${SFM_QDRANT_API_KEY:-}
+    volumes:
+      - qdrant:/qdrant/storage
+    networks: [qdrant]
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
+
+  server:
+    build: *sfm-build
+    environment: *sfm-env
+    ports:
+      - "${SFM_HTTP_PORT:-8080}:8080"
+      - "127.0.0.1:${SFM_METRICS_PORT:-9090}:9090"
+    volumes:
+      # Blobs and unfinished uploads. One volume: a finished upload becomes a blob by hard link.
+      - data:/var/lib/sfm
+      # Collections for "sfm admin import /import/<folder>", read-only: an import never changes its source.
+      - ${SFM_IMPORT_DIR:-./import}:/import:ro
+    networks: [default, qdrant]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    restart: unless-stopped
+
+  # Background jobs: probe, thumbnails, imports, trash purge, version pruning and the ingestion (P05).
+  worker:
+    build: *sfm-build
+    command: ["worker"]
+    environment: *sfm-env
+    ports:
+      - "127.0.0.1:${SFM_WORKER_METRICS_PORT:-9091}:9090"
+    volumes:
+      - data:/var/lib/sfm
+      - ${SFM_IMPORT_DIR:-./import}:/import:ro
+    healthcheck:
+      # The worker answers /healthz on its metrics listener (SFM_METRICS_ADDR), not on SFM_HTTP_ADDR.
+      test: ["CMD", "/usr/local/bin/sfm", "healthcheck", "--metrics"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+    networks: [default, tika, qdrant]
+    depends_on:
+      # The server applies the migrations before the worker starts.
+      server:
+        condition: service_healthy
+      tika:
+        condition: service_started
+      qdrant:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  data:
+  qdrant: {}
+
+networks:
+  tika:
+    internal: true
+  qdrant:
+    internal: true

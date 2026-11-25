@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# rerank on llama.cpp (/v1/rerank). The GGUF must have been converted with the reranking
+# head. Pick the GPU backend with --profile cuda, rocm or vulkan. Every value comes from the
+# host file (hosts/<alias>.env). A query and one document must fit one batch.
+name: sfm-rerank
+
+x-llamacpp: &llamacpp
+  container_name: sfm-rerank
+  restart: unless-stopped
+  ports:
+    - "${SFM_BIND:-0.0.0.0}:${SFM_RERANK_PORT:-8002}:8080"
+  volumes:
+    - "${SFM_MODELS_DIR:?set SFM_MODELS_DIR in the host file}:/models:ro"
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/health"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 30m
+  command: >-
+    --model /models/${SFM_RERANK_MODEL:?set SFM_RERANK_MODEL in the host file}
+    --alias ${SFM_RERANK_NAME:?set SFM_RERANK_NAME in the host file}
+    --rerank --pooling rank
+    --ctx-size ${SFM_RERANK_CTX:-8192}
+    --batch-size ${SFM_RERANK_CTX:-8192}
+    --ubatch-size ${SFM_RERANK_CTX:-8192}
+    --n-gpu-layers all
+    ${SFM_RERANK_SPLIT:+--split-mode layer --tensor-split ${SFM_RERANK_SPLIT}}
+    --no-webui
+    ${SFM_RERANK_EXTRA_ARGS:-}
+
+services:
+  cuda:
+    <<: *llamacpp
+    profiles: [cuda]
+    image: ${SFM_LLAMACPP_IMAGE_CUDA:-ghcr.io/ggml-org/llama.cpp:server-cuda-b12627}
+    gpus: all
+    environment:
+      CUDA_VISIBLE_DEVICES: "${SFM_RERANK_GPUS:-0}"
+
+  rocm:
+    <<: *llamacpp
+    profiles: [rocm]
+    image: ${SFM_LLAMACPP_IMAGE_ROCM:-ghcr.io/ggml-org/llama.cpp:server-rocm-b12627}
+    devices: [/dev/kfd, /dev/dri]
+    group_add: ["${SFM_VIDEO_GID:-video}", "${SFM_RENDER_GID:-render}"]
+    security_opt: [seccomp=unconfined]
+    environment:
+      HIP_VISIBLE_DEVICES: "${SFM_RERANK_GPUS:-0}"
+
+  vulkan:
+    <<: *llamacpp
+    profiles: [vulkan]
+    image: ${SFM_LLAMACPP_IMAGE_VULKAN:-ghcr.io/ggml-org/llama.cpp:server-vulkan-b12627}
+    devices: [/dev/dri]
+    group_add: ["${SFM_VIDEO_GID:-video}", "${SFM_RENDER_GID:-render}"]
+    environment:
+      GGML_VK_VISIBLE_DEVICES: "${SFM_RERANK_GPUS:-0}"

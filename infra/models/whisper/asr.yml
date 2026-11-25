@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# asr on whisper.cpp's server, answering the OpenAI route /v1/audio/transcriptions. For
+# stacks whose runtime does not transcribe (LM Studio, or Ollama without a model that takes
+# audio); SFM connects to it with the whispercpp preset. Pick --profile cpu, cuda or vulkan.
+# Every value comes from the host file (hosts/<alias>.env).
+name: sfm-asr
+
+x-whisper: &whisper
+  container_name: sfm-asr
+  restart: unless-stopped
+  entrypoint: ["whisper-server"]
+  ports:
+    - "${SFM_BIND:-0.0.0.0}:${SFM_ASR_PORT:-8003}:8080"
+  volumes:
+    - "${SFM_MODELS_DIR:?set SFM_MODELS_DIR in the host file}:/models:ro"
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/health"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 5m
+  command: >-
+    --host 0.0.0.0 --port 8080
+    --model /models/${SFM_ASR_MODEL:?set SFM_ASR_MODEL in the host file}
+    --inference-path /v1/audio/transcriptions
+    --convert
+    --language ${SFM_ASR_LANGUAGE:-auto}
+    ${SFM_ASR_EXTRA_ARGS:-}
+
+services:
+  cpu:
+    <<: *whisper
+    profiles: [cpu]
+    image: ${SFM_WHISPER_IMAGE_CPU:-ghcr.io/ggml-org/whisper.cpp:main-5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec}
+
+  cuda:
+    <<: *whisper
+    profiles: [cuda]
+    image: ${SFM_WHISPER_IMAGE_CUDA:-ghcr.io/ggml-org/whisper.cpp:main-cuda-5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec}
+    gpus: all
+    environment:
+      CUDA_VISIBLE_DEVICES: "${SFM_ASR_GPUS:-0}"
+
+  vulkan:
+    <<: *whisper
+    profiles: [vulkan]
+    image: ${SFM_WHISPER_IMAGE_VULKAN:-ghcr.io/ggml-org/whisper.cpp:main-vulkan-5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec}
+    devices: [/dev/dri]
+    group_add: ["${SFM_VIDEO_GID:-video}", "${SFM_RENDER_GID:-render}"]
+    environment:
+      GGML_VK_VISIBLE_DEVICES: "${SFM_ASR_GPUS:-0}"

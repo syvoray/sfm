@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+name: infra
+on:
+  push:
+    branches: [main]
+    paths: ["infra/**", "Makefile", ".github/workflows/infra.yml"]
+  pull_request:
+    paths: ["infra/**", "Makefile", ".github/workflows/infra.yml"]
+permissions:
+  contents: read
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The compose tests compare rendered JSON, checked on Compose v5.1.4: show the version in use.
+      - run: docker compose version
+      - run: make models-compose-config
+      - run: make models-shellcheck SHELLCHECK="docker run --rm -v $PWD:/mnt -w /mnt koalaman/shellcheck:v0.11.0"
+      - run: make models-test

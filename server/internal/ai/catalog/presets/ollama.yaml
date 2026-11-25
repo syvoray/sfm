@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: ollama
+name: Ollama
+tier: 1
+kind: local
+base_url: http://localhost:11434/v1
+auth: none
+notes: The default context window depends on the GPU memory (4k below 24 GiB); raise OLLAMA_CONTEXT_LENGTH when the capability test reports a cut prompt. Transcription works only with models that accept audio; the capability test tells.
+roles: { chat: openai, vision: openai, embed: openai, rerank: rerank-llm, asr: openai }
+discovery: ollama
+load_on_demand: true
+cold_start_seconds: 300
+settings:
+  health: { path: /models, lists: true }
+  chat:
+    structured_output: json_schema

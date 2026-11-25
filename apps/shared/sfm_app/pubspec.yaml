@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+name: sfm_app
+description: Screens, routes and translations of the SFM apps, and runSfm.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  sfm_api:
+    path: ../sfm_api
+  sfm_core:
+    path: ../sfm_core
+  sfm_ui:
+    path: ../sfm_ui
+  audioplayers: 6.8.1
+  flutter_markdown_plus: 1.0.12
+  flutter_riverpod: 3.5.0
+  go_router: 18.1.4
+  intl: 0.20.3
+  markdown: 7.3.1
+  material_ui: 1.11.1
+  path: 1.9.1
+  pdfrx: 3.1.0
+  re_highlight: 0.0.3
+  video_player: 2.14.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: 6.0.0
+  # Fakes of the players' platforms in the preview tests (the versions the players resolve).
+  audioplayers_platform_interface: 7.2.0
+  video_player_platform_interface: 6.9.0
+  dio: 5.11.1 # adapters that slow the fake server down
+
+flutter:
+  uses-material-design: true
+  generate: true # gen-l10n (l10n.yaml) refuses to run without it

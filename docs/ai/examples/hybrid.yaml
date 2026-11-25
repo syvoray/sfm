@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+# Hybrid: the index and the searches stay in the network (embed and rerank on a local vLLM); file
+# analysis, image description, transcription and Ask go to OpenRouter.
+version: 1
+connections:
+  - name: vLLM embed
+    preset: vllm
+    base_url: http://${AI_HOST}:8001/v1
+    models: [{ name: Qwen/Qwen3-Embedding-8B, roles: [embed] }]
+  - name: vLLM rerank
+    preset: vllm
+    base_url: http://${AI_HOST}:8002/v1
+    models: [{ name: Qwen/Qwen3-Reranker-8B, roles: [rerank] }]
+  - name: OpenRouter
+    preset: openrouter
+    api_key: ${OPENROUTER_API_KEY}
+    confirm_external: true
+    budgets:
+      chat: { mode: cost, limit: 5 }
+      vision: { mode: cost, limit: 2 }
+      asr: { mode: units, limit: 3600 } # audio seconds: OpenRouter's listing prices tokens only
+      embed: { mode: unlimited }
+      rerank: { mode: unlimited }
+    models:
+      - { name: qwen/qwen3.8-27b, roles: [chat, vision] }
+      - { name: openai/whisper-large-v3, roles: [asr] }
+roles:
+  embed: { connection: vLLM embed, model: Qwen/Qwen3-Embedding-8B }
+  rerank: { connection: vLLM rerank, model: Qwen/Qwen3-Reranker-8B }
+  chat: { connection: OpenRouter, model: qwen/qwen3.8-27b }
+  vision: { connection: OpenRouter, model: qwen/qwen3.8-27b }
+  asr: { connection: OpenRouter, model: openai/whisper-large-v3 }

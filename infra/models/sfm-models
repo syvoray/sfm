@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# Runs one AI function of the kit on one GPU host: drives the host's Docker over a key-only SSH
+# session (DOCKER_HOST=ssh://) with the recipe and the host file of hosts/<host>.env.
+# It only ever touches its own Compose projects: sfm-chat, sfm-embed, sfm-rerank and sfm-asr.
+set -euo pipefail
+
+kit="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=infra/models/scripts/lib.sh
+. "$kit/scripts/lib.sh"
+
+usage() {
+  cat >&2 <<'EOF'
+usage: sfm-models <up|down|status|logs|pull> <chat|embed|rerank|asr> <host> [options]
+  up      start the function on the host (refuses a port that something else holds)
+  down    stop it (keeps model files and caches)
+  status  show its container and whether its endpoint answers
+  logs    print its logs: [--tail N] [--follow]
+  pull    download its image and model files to the host: [--dry-run]
+<host> is the alias of infra/models/hosts/<host>.env.
+EOF
+  exit 2
+}
+
+[ "$#" -ge 3 ] || usage
+cmd="$1" fn="$2" alias="$3"
+shift 3
+case "$cmd" in up | down | status | logs | pull) ;; *) usage ;; esac
+case "$fn" in chat | embed | rerank | asr) ;; *) die 2 "unknown function: $fn (chat, embed, rerank or asr)" ;; esac
+case "$alias" in "" | *[!A-Za-z0-9_-]*) die 2 "a host alias uses only letters, digits, - and _: $alias" ;; esac
+tail_n=200
+follow=0
+dry_run=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --tail)
+      [ "$#" -ge 2 ] || usage
+      case "$2" in "" | *[!0-9]*) usage ;; esac
+      tail_n="$2"
+      shift 2
+      ;;
+    --follow)
+      follow=1
+      shift
+      ;;
+    --dry-run)
+      dry_run=--dry-run
+      shift
+      ;;
+    *) usage ;;
+  esac
+done
+
+host_file="${SFM_HOSTS_DIR:-$kit/hosts}/$alias.env"
+[ -f "$host_file" ] || die 2 "no host file $host_file (start from hosts/example.env)"
+FN="$(printf '%s' "$fn" | tr 'a-z' 'A-Z')"
+project="sfm-$fn"
+get() { env_get "$host_file" "$1"; }
+# require KEY: its value in REPLY, or exit 2 naming it.
+require() {
+  REPLY="$(get "$1")"
+  [ -n "$REPLY" ] || die 2 "$host_file: $1 is not set"
+}
+require SFM_SSH_TARGET
+target="$REPLY"
+case "$target" in -*) die 2 "$host_file: SFM_SSH_TARGET must be user@host, not an option: $target" ;; esac
+runtime="$(get "SFM_${FN}_RUNTIME")"
+port="$(get "SFM_${FN}_PORT")"
+[ -n "$port" ] || port="$(default_port "$fn")"
+endpoint_host="$(get SFM_ENDPOINT_HOST)"
+[ -n "$endpoint_host" ] || endpoint_host="${target#*@}"
+url="http://$endpoint_host:$port"
+recipe="" variant="" models_dir=""
+
+# assigned: checks everything up and pull need, and sets recipe, variant and models_dir.
+assigned() {
+  local k
+  [ -n "$runtime" ] || die 2 "$host_file does not assign $fn to this host (SFM_${FN}_RUNTIME is empty)"
+  case "$runtime" in vllm | llamacpp | whisper) ;; *) die 2 "$host_file: SFM_${FN}_RUNTIME must be vllm, llamacpp or whisper" ;; esac
+  require "SFM_${FN}_VARIANT"
+  variant="$REPLY"
+  case " $(runtime_variants "$runtime") " in
+    *" $variant "*) ;;
+    *) die 2 "$host_file: SFM_${FN}_VARIANT=$variant is not a variant of runtime '$runtime'" ;;
+  esac
+  recipe="$kit/$runtime/$fn.yml"
+  [ -f "$recipe" ] || die 2 "the kit has no $runtime recipe for $fn"
+  require SFM_MODELS_DIR
+  models_dir="$REPLY"
+  case "$models_dir" in /*) ;; *) die 2 "$host_file: SFM_MODELS_DIR must be an absolute path" ;; esac
+  case "$models_dir" in *[!A-Za-z0-9_./-]*) die 2 "$host_file: SFM_MODELS_DIR has characters outside A-Z a-z 0-9 _ . / -" ;; esac
+  require "SFM_${FN}_MODEL"
+  require "SFM_${FN}_NAME"
+  case "$runtime/$fn" in llamacpp/chat | llamacpp/asr) require "SFM_${FN}_MMPROJ" ;; esac
+  case "$variant" in
+    amd | intel | rocm | vulkan)
+      for k in SFM_VIDEO_GID SFM_RENDER_GID; do
+        require "$k"
+        case "$REPLY" in *[!0-9]*) die 2 "$host_file: $k must be the numeric group id from the inventory" ;; esac
+      done
+      ;;
+  esac
+  case "$port" in "" | *[!0-9]*) die 2 "$host_file: SFM_${FN}_PORT must be a number" ;; esac
+}
+
+# probe [PORT...]: the inventory lines of the host (host-probe.sh), with the models directory and PORT.
+probe() { ssh "${SFM_SSH_OPTS[@]}" "$target" sh -s -- "$models_dir" "$@" <"$kit/scripts/host-probe.sh"; }
+
+# port_check: exits 3 when the port is held by anything but this function's own project.
+port_check() {
+  local out state owner holder
+  out="$(probe "$port")" || die 1 "the port check did not run on $target"
+  state="$(printf '%s\n' "$out" | sed -n "s/^port\.$port=//p")"
+  [ "$state" = in-use ] || return 0
+  holder="$(printf '%s\n' "$out" | sed -n "s/^port\.$port\.project=//p")"
+  [ "$holder" != "$project" ] || return 0
+  owner="$(printf '%s\n' "$out" | sed -n "s/^port\.$port\.owner=//p")"
+  printf 'sfm: port %s on %s is already in use: %s.\n' "$port" "$alias" "$owner" >&2
+  printf 'sfm: sfm-models never stops what it did not start. Choose a free port with SFM_%s_PORT in %s.\n' "$FN" "$host_file" >&2
+  exit 3
+}
+
+# docker_room: exits 5 when Docker's directory on the host has less free space than an image of the
+# runtime needs, so that a pull never fills the disk the owner's containers run from.
+docker_room() {
+  local out free min
+  out="$(probe)" || die 1 "the disk check did not run on $target"
+  free="$(printf '%s\n' "$out" | sed -n 's/^disk\.docker_free_gib=//p')"
+  min="$(get SFM_DOCKER_MIN_FREE_GIB)"
+  [ -n "$min" ] || min="$(image_gib "$runtime")"
+  case "$min" in "" | *[!0-9]*) die 2 "$host_file: SFM_DOCKER_MIN_FREE_GIB must be a whole number of GiB" ;; esac
+  case "$free" in
+    "" | *[!0-9]*)
+      printf "sfm: the free space of Docker's directory on %s is unknown; pulling anyway\n" "$alias" >&2
+      return 0
+      ;;
+  esac
+  if [ "$free" -lt "$min" ]; then
+    printf "sfm: Docker's directory on %s has %s GiB free; a %s image needs at least %s GiB.\n" "$alias" "$free" "$runtime" "$min" >&2
+    printf 'sfm: free space there first, or set SFM_DOCKER_MIN_FREE_GIB in %s for a smaller image.\n' "$host_file" >&2
+    exit 5
+  fi
+}
+
+compose_file() { remote_docker "$target" compose -p "$project" -f "$recipe" --env-file "$host_file" --profile "$variant" "$@"; }
+compose_project() { remote_docker "$target" compose -p "$project" "$@"; }
+
+case "$cmd" in
+  up)
+    assigned
+    need ssh docker
+    ssh_check "$target"
+    port_check
+    compose_file up -d --remove-orphans
+    api="$url/v1"
+    [ "$runtime" != whisper ] || api="$url" # whisper.cpp's server takes the URL without /v1
+    printf 'sfm: %s is starting on %s: %s (model %s)\n' "$project" "$alias" "$api" "$(get "SFM_${FN}_NAME")"
+    printf 'sfm: watch it with: sfm-models logs %s %s --follow\n' "$fn" "$alias"
+    ;;
+  down)
+    need ssh docker
+    ssh_check "$target"
+    compose_project down
+    printf 'sfm: %s stopped on %s\n' "$project" "$alias"
+    ;;
+  logs)
+    need ssh docker
+    ssh_check "$target"
+    if [ "$follow" -eq 1 ]; then
+      compose_project logs --tail "$tail_n" --follow
+    else
+      compose_project logs --tail "$tail_n"
+    fi
+    ;;
+  status)
+    need ssh docker curl jq
+    [ -n "$runtime" ] || die 1 "$host_file does not assign $fn to this host (SFM_${FN}_RUNTIME is empty)"
+    ssh_check "$target"
+    compose_project ps --all --format '{{.Name}}  {{.Status}}'
+    if [ "$runtime" = whisper ]; then
+      curl -q -fsS --max-time 5 -o /dev/null "$url/health" || die 1 "$url/health does not answer yet"
+      printf 'sfm: %s/health answers (whisper.cpp server; it has no /v1/models)\n' "$url"
+    else
+      body="$(curl -q -fsS --max-time 5 "$url/v1/models")" || die 1 "$url/v1 does not answer yet"
+      printf 'sfm: %s/v1 answers; models: %s\n' "$url" "$(printf '%s' "$body" | jq -r '[.data[].id] | join(", ")')"
+    fi
+    ;;
+  pull)
+    assigned
+    require "SFM_${FN}_REPO"
+    repo="$REPLY"
+    revision="$(get "SFM_${FN}_REVISION")"
+    args=(--ssh "$target" --revision "${revision:-main}")
+    set -f # the include patterns are for fetch.sh, not for this shell
+    for pattern in $(get "SFM_${FN}_INCLUDE"); do args+=(--include "$pattern"); done
+    set +f
+    [ -z "$dry_run" ] || args+=("$dry_run")
+    need ssh
+    [ -n "$dry_run" ] || need docker
+    ssh_check "$target"
+    # The model files first (fetch.sh checks their room), then the image, each only when the
+    # disk has room: Docker's directory is measured before anything lands and again after the
+    # model files, which may share its disk.
+    [ -n "$dry_run" ] || docker_room
+    bash "$kit/scripts/fetch.sh" "${args[@]}" "$repo" "$models_dir/${repo#*/}"
+    if [ -z "$dry_run" ]; then
+      docker_room
+      compose_file pull || die 1 "docker compose pull failed on $alias"
+    fi
+    ;;
+esac

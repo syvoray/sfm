@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: infinity
+name: Infinity
+tier: 2
+kind: local
+base_url: http://localhost:7997
+auth: bearer
+roles: { embed: openai, rerank: rerank-http }
+discovery: openai
+settings:
+  health: { path: /models, lists: true }

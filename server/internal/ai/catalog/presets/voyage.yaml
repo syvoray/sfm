@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: voyage
+name: Voyage AI
+tier: 2
+kind: cloud
+base_url: https://api.voyageai.com/v1
+auth: bearer
+roles: { embed: openai, rerank: rerank-http }
+discovery: none
+settings:
+  embed:
+    extra_body: { encoding_format: null } # Voyage takes null (floats) or base64, not "float"
+  rerank:
+    top_n_field: top_k
+    results_field: data

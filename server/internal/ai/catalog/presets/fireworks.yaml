@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: fireworks
+name: Fireworks AI
+tier: 2
+kind: cloud
+base_url: https://api.fireworks.ai/inference/v1
+auth: bearer
+roles: { chat: openai, vision: openai, embed: openai, rerank: rerank-llm }
+discovery: openai
+settings:
+  health: { path: /models, lists: true }

@@ -1,0 +1,152 @@
+{
+  "chat": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-ollama-a1",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "qwen3.8:27b",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "{\"name\":\"Ana\",\"age\":30}"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      },
+      "system_fingerprint": "fp_ollama"
+    }
+  },
+  "reasoning_mixed": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-ollama-a2",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "qwen3.8:27b",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "<think>The user wants a person.</think>\n\n{\"name\":\"Ana\",\"age\":30}"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      }
+    }
+  },
+  "invalid_json": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-ollama-a3",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "qwen3.8:27b",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "Sure! Here is the person: name Ana, age 30."
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      }
+    }
+  },
+  "truncated": {
+    "status": 200,
+    "header": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "id": "chatcmpl-ollama-a4",
+      "object": "chat.completion",
+      "created": 1763800000,
+      "model": "qwen3.8:27b",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "length",
+          "message": {
+            "role": "assistant",
+            "content": "{\"name\":\"Ana\",\"ag"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 11,
+        "total_tokens": 63
+      }
+    }
+  },
+  "rate_limited": {
+    "status": 429,
+    "header": {
+      "Content-Type": "application/json",
+      "Retry-After": "2"
+    },
+    "body": {
+      "error": {
+        "message": "too many requests",
+        "type": "api_error",
+        "param": null,
+        "code": null
+      }
+    }
+  },
+  "chat_stream": {
+    "status": 200,
+    "header": {
+      "Content-Type": "text/event-stream"
+    },
+    "lines": [
+      "data: {\"id\":\"chatcmpl-o1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"qwen3.8:27b\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"<think>The user wants a person.</th\"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-o1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"qwen3.8:27b\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ink>\\n\\n\"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-o1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"qwen3.8:27b\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"{\\\"name\\\":\"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-o1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"qwen3.8:27b\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\\"Ana\\\",\"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-o1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"qwen3.8:27b\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\\"age\\\":30}\"},\"finish_reason\":\"stop\"}]}",
+      "",
+      "data: {\"id\":\"chatcmpl-o1\",\"object\":\"chat.completion.chunk\",\"created\":1763800000,\"model\":\"qwen3.8:27b\",\"choices\":[],\"usage\":{\"prompt_tokens\":52,\"completion_tokens\":11,\"total_tokens\":63},\"system_fingerprint\":\"fp_ollama\"}",
+      "",
+      "data: [DONE]",
+      ""
+    ]
+  },
+  "embed": {"status": 200, "header": {"Content-Type": "application/json"}, "body": {"object": "list", "model": "qwen3-embedding-8b", "data": [{"object": "embedding", "index": 1, "embedding": [0, 1, 0]}, {"object": "embedding", "index": 0, "embedding": [0.6, 0.8, 0]}], "usage": {"prompt_tokens": 7, "total_tokens": 7}}},
+  "models": {"status": 200, "header": {"Content-Type": "application/json"}, "body": {"object": "list", "data": [{"id": "qwen3.8:27b", "object": "model", "created": 1763600000, "owned_by": "library"}, {"id": "qwen3-embedding:8b", "object": "model", "created": 1763600000, "owned_by": "library"}]}},
+  "show_chat": {"status": 200, "header": {"Content-Type": "application/json"}, "body": {"modelfile": "# Modelfile generated by \"ollama show\"", "parameters": "", "template": "{{ .Prompt }}", "details": {"format": "gguf", "family": "qwen3", "families": ["qwen3"], "parameter_size": "27B", "quantization_level": "Q4_K_M"}, "model_info": {"general.architecture": "qwen3", "general.parameter_count": 27000000000, "qwen3.context_length": 262144, "qwen3.embedding_length": 5120}, "capabilities": ["completion", "vision", "thinking"], "modified_at": "2026-11-20T10:00:00Z"}},
+  "show_embed": {"status": 200, "header": {"Content-Type": "application/json"}, "body": {"details": {"format": "gguf", "family": "qwen3", "parameter_size": "8B", "quantization_level": "Q8_0"}, "model_info": {"general.architecture": "qwen3", "qwen3.context_length": 32768, "qwen3.embedding_length": 4096}, "capabilities": ["embedding"]}}
+}

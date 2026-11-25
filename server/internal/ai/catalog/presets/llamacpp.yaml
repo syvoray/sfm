@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: llamacpp
+name: llama.cpp
+tier: 1
+kind: local
+base_url: http://localhost:8080/v1
+auth: bearer
+notes: Start llama-server with --rerank for the rerank route and with a context (-c) large enough for the capability test.
+roles: { chat: openai, vision: openai, embed: openai, rerank: rerank-http }
+discovery: llamacpp
+load_on_demand: true
+cold_start_seconds: 300
+settings:
+  health: { path: /models, lists: true }
+  chat:
+    structured_output: json_schema
+    reasoning:
+      "off": { chat_template_kwargs: { enable_thinking: false } }
+      low: { chat_template_kwargs: { enable_thinking: true } }
+      medium: { chat_template_kwargs: { enable_thinking: true } }
+      high: { chat_template_kwargs: { enable_thinking: true } }

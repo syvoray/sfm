@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: whispercpp
+name: whisper.cpp server
+tier: 2
+kind: local
+base_url: http://localhost:8003
+auth: bearer
+notes: Start whisper-server with --inference-path /v1/audio/transcriptions and --convert. It has no model listing, so any model name works and the capability test checks the server.
+roles: { asr: openai }
+discovery: none
+settings:
+  health: { path: /health }
+  asr:
+    path: /v1/audio/transcriptions

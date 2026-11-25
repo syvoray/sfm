@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+id: tei
+name: Text Embeddings Inference
+tier: 2
+kind: local
+base_url: http://localhost:8080
+auth: bearer
+roles: { embed: openai, rerank: rerank-http }
+discovery: none
+settings:
+  health: { path: /health }
+  embed:
+    path: /v1/embeddings
+  rerank:
+    model_field: "-"
+    documents_field: texts
+    top_n_field: "-"
+    results_field: "-"
+    score_field: score

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+#
+# Fake docker for the script tests. It appends its arguments to $DOCKER_STUB_DIR/calls.log, then
+# sources $DOCKER_STUB_DIR/rules.sh when it exists, with the arguments joined in $args. A rule
+# prints what docker would print and calls exit; without a matching rule the call succeeds silently.
+args="$*"
+printf '%s\n' "$args" >>"$DOCKER_STUB_DIR/calls.log"
+if [ -f "$DOCKER_STUB_DIR/rules.sh" ]; then
+  # shellcheck source=/dev/null
+  . "$DOCKER_STUB_DIR/rules.sh"
+fi
+exit 0

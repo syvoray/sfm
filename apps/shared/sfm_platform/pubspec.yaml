@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The Syvoray File Master Authors
+name: sfm_platform
+description: Platform services shared by the SFM apps. No screens.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  sfm_core:
+    path: ../sfm_core
+  path: 1.9.1
+  path_provider: 2.1.6
+  file_selector: 1.1.0
+  background_downloader: 9.6.6
+  intl: 0.20.3
+  flutter_local_notifications: 23.0.3
+  open_file: 4.0.0
+  dbus: 0.8.1
+  xml: 7.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: 6.0.0
+  # The integration test with P08's TransferManager.
+  flutter_riverpod: 3.5.0
+  sfm_api:
+    path: ../sfm_api
+
+flutter:
+  generate: true

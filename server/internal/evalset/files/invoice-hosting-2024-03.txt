@@ -1,0 +1,6 @@
+INVOICE #2024-0315
+Bill to: Ana Souza
+Item: Cloud hosting, plan S, March 2024 ........ USD 12.00
+Tax ........................................... USD 0.00
+Total due ..................................... USD 12.00
+Paid by card ending 4242 on 2024-03-15.
